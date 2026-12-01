@@ -454,21 +454,51 @@
   }
   function currentQuestionData(screen){
     const snapshot=screen.questions;
-    return snapshot?.groupId===selectedGroup()&&snapshot.target===personId()?snapshot:null;
+    return snapshot&&snapshot.account===me?.person?.id&&snapshot.groupId===selectedGroup()&&snapshot.target===personId()?snapshot:null;
+  }
+  function questionSelections(data,target){
+    const lessons=new Map(list(data,'lessons').filter(lesson=>lesson.key!=null).map(lesson=>[String(lesson.key),lesson]));
+    const choiceKey=(lessonKey,number)=>JSON.stringify([String(lessonKey),String(number)]);
+    const lessonDate=value=>{
+      const date=String(value??'').split('T',1)[0];
+      return validDate(date)?date:'';
+    };
+    const recorded=new Set();
+    const choices=list(data,'mine').map(item=>{
+      if(item.lessonKey!=null&&item.number!=null)recorded.add(choiceKey(item.lessonKey,item.number));
+      const lesson=lessons.get(String(item.lessonKey));
+      const date=lessonDate(item.date)||lessonDate(lesson?.date);
+      return {...item,date,subjectId:item.subjectId||lesson?.subjectId,subject:item.subject||lesson?.subject};
+    });
+    // Older selections can also be present in the authenticated lesson results.
+    for(const [lessonKey,lesson] of lessons){
+      for(const question of list(lesson,'questions')){
+        if(question.number==null||!question.text||!target)continue;
+        const key=choiceKey(lessonKey,question.number);
+        if(recorded.has(key)||!list(question,'takers').some(person=>String(person.personId??person.id??'')===String(target)))continue;
+        recorded.add(key);
+        choices.push({lessonKey,number:question.number,text:question.text,active:true,
+          date:lessonDate(lesson.date),subjectId:lesson.subjectId,subject:lesson.subject});
+      }
+    }
+    return choices;
   }
   async function loadQuestionView(screen,epoch){
-    const groupId=selectedGroup(),group=await groupData(groupId);
-    if(epoch!==renderEpoch||screen!==view)return;
+    const account=me.person.id,session=token,groupId=selectedGroup(),group=await groupData(groupId);
+    if(epoch!==renderEpoch||screen!==view||session!==token)return;
     const header=controls(group,{person:true}),target=personId();
-    const data=await api('/questions?group='+encodeURIComponent(groupId)+personalQuery());
-    if(epoch!==renderEpoch||screen!==view)return;
-    screen.questions={groupId,target,group,data,header};
+    const params=new URLSearchParams({group:groupId});
+    if(me.owner&&target!==account)params.set('person',target);
+    const data=await api('/questions?'+params);
+    if(epoch!==renderEpoch||screen!==view||session!==token)return;
+    screen.questions={groupId,target,account,group,data,header,choices:questionSelections(data,target)};
   }
   function questionsPage(screen){
-    const {data,group,header}=screen.questions;
+    const {choices,group,header}=screen.questions;
     let html=header;
     const history=screen.segment==='history',date=today();
-    const mine=list(data,'mine').filter(item=>history?item.date<date||item.active===false:item.date>=date&&item.active!==false)
+    const inHistory=item=>!item.date||item.date<date||item.active===false;
+    const mine=choices.filter(item=>inHistory(item)===history)
       .sort((a,b)=>history?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
     screen.questionItems=mine;
     html+=segments([['upcoming','Ближайшие'],['history','История']],history?'history':'upcoming','Мои вопросы');
@@ -1066,9 +1096,16 @@
       if(command==='question-materials'||command==='question-note'){
         const snapshot=currentQuestionData(view),item=view.questionItems?.[+button.dataset.index];
         if(!snapshot||!item)return;
-        const lesson=list(snapshot.data,'lessons').find(l=>l.key===item.lessonKey);
-        if(command==='question-materials'&&lesson){window.StudyMaterials?.openLesson?.(lesson);return;}
         const subject=item.subject||list(snapshot.group,'subjects').find(s=>String(s.id)===String(item.subjectId))?.name||'Учебная дисциплина';
+        if(command==='question-materials'){
+          const saved=list(snapshot.data,'lessons').find(lesson=>String(lesson.key)===String(item.lessonKey));
+          const events=(schedule().getEvents?.(snapshot.groupId)||[]).filter(event=>
+            event.date===item.date&&event.subject===subject&&['seminar','practice','practical'].includes(event.type)&&
+            ((saved?.num??item.num)==null||String(event.num)===String(saved?.num??item.num)));
+          const lesson=saved?.theme?saved:events.length===1?events[0]:saved;
+          if(lesson)window.StudyMaterials?.openLesson?.({...lesson,subject:lesson.subject||subject});
+          return;
+        }
         await editNote('',{scope:'day',date:item.date,text:`${subject} · Вопрос ${item.number}\n${item.text}\n\n`},button);return;
       }
     }catch(error){toast(error.message);}
@@ -1102,9 +1139,14 @@
       if(!container.isConnected||claimViews.get(container)!==epoch||!me)return;
       if(!exact){rows.forEach(row=>setChip(row,'Нет данных',false,()=>makeSheet('Выбор вопроса',note('Для этого занятия пока нет синхронизированного опроса.'))));return;}
       const questions=exact.questions||[];
+      const questionText=value=>String(value??'').trim().replace(/\s+/g,' ').replace(/ё/g,'е').replace(/\.$/,'');
       rows.forEach((row,index)=>{
         const text=row.querySelector('.study-question-text');if(!text)return;
-        const item=questions[index];if(!item||String(item.text).trim()!==text.textContent.trim()){setChip(row,'Нет данных',false,()=>makeSheet('Выбор вопроса',note('Вопросы опроса и программы пока не совпадают. Сверьте выбранное занятие.')));return;}
+        const expected=questionText(text.textContent);
+        const direct=questions[index];
+        const matches=questions.filter(question=>questionText(question.text)===expected);
+        const item=direct&&questionText(direct.text)===expected?direct:matches.length===1?matches[0]:null;
+        if(!item){setChip(row,'Нет данных',false,null);return;}
         const people=item.takers||[],claimed=people.length>0||item.claimed===true,unknown=item.claimed===null||item.claimed===undefined&&exact.coverage!=='complete';
         const chip=setChip(row,claimed?'Взяли'+(people.length>1?' · '+people.length:''):(unknown?'Нет данных':'Свободен'),claimed,()=>{makeSheet('Вопрос '+item.number,`${note(escape(item.text))}${people.length?`<div class="cab-pick-list">${people.map(p=>`<div class="cab-pick-option" style="cursor:default"><span>${escape(shortName(p))}</span></div>`).join('')}</div>`:note(claimed?'Вопрос выбрали в опросе. Имена пока не синхронизированы.':unknown?'Бот пока не сохранил полные данные об этом голосовании.':'Этот вопрос пока никто не выбрал в опросе бота.')}${note('Выбор вопроса меняется в опросе Telegram. Отметка не означает, что участника уже вызвали отвечать.')}`);});
         chip.setAttribute('aria-label',claimed?'Кто взял вопрос '+item.number:'Статус вопроса '+item.number);
