@@ -187,7 +187,7 @@
 
   function field(name,label,value='',placeholder='',{type='text',required=false,maxLength=200,min,max}={}){return`<label class="cab-field"><span>${escape(label)}</span><input name="${escape(name)}" type="${type}" value="${escape(value)}" placeholder="${escape(placeholder)}" ${required?'required':''} maxlength="${maxLength}" ${min!==undefined?`min="${min}"`:''} ${max!==undefined?`max="${max}"`:''} autocomplete="off"></label>`;}
   function pickerField(name,label,value,display){return`<div class="cab-field"><span>${escape(label)}</span><input type="hidden" name="${escape(name)}" value="${escape(value)}"><button type="button" class="cab-picker-trigger" data-field-picker="${escape(name)}"><span>${escape(display||'Выбрать')}</span>${icons.down}</button></div>`;}
-  function textField(name,label,value='',placeholder=''){return`<label class="cab-field"><span>${escape(label)}</span><textarea name="${escape(name)}" maxlength="10000" placeholder="${escape(placeholder)}">${escape(value)}</textarea></label>`;}
+  function textField(name,label,value='',placeholder='',{maxLength=500}={}){return`<label class="cab-field"><span>${escape(label)}</span><textarea name="${escape(name)}" maxlength="${maxLength}" placeholder="${escape(placeholder)}">${escape(value)}</textarea></label>`;}
   function attachChoice(form,name,title,items,{multiple=false}={}){
     form.querySelector(`[data-field-picker="${name}"]`).onclick=()=>{
       const input=form.elements[name],options=typeof items==='function'?items():items;
@@ -197,7 +197,7 @@
   }
   function attachDate(form,name){form.querySelector(`[data-field-picker="${name}"]`).onclick=()=>chooseDate(form.elements[name].value,date=>{if(!form.isConnected)return;form.elements[name].value=date;form.querySelector(`[data-field-picker="${name}"]>span`).textContent=dateLabel(date,{day:'numeric',month:'long',year:'numeric'});form.elements[name].dispatchEvent(new Event('change',{bubbles:true}));},{steady:!!form.closest('.cab-note-editor')});}
   function setInlineError(container,message){const region=container.querySelector('.cab-inline-error');if(region)region.textContent=message;}
-  function submitForm(picker,onSubmit,draftKey){
+  function submitForm(picker,onSubmit,draftKey,{closeOnSuccess=true,successMessage='Сохранено'}={}){
     const form=picker.body.querySelector('form');
     const remember=()=>safeWrite(draftKey,JSON.stringify(Object.fromEntries(new FormData(form))));
     form.addEventListener('input',remember);
@@ -212,6 +212,8 @@
       try{
         await onSubmit(form);
         safeWrite(draftKey,null);
+        if(closeOnSuccess)picker.close();
+        if(successMessage)toast(successMessage);
         await draw({quiet:true});
       }catch(error){
         setInlineError(form,error.status===409?'Эту запись уже изменили. Откройте актуальные данные в табеле и повторите правку.':error.message);
@@ -331,7 +333,7 @@
     main=makeSheet(pageNames[page]||pageNames.home,'<div class="cab-loading">Открываем раздел</div>',{large:true,onClose:()=>{stopGradeVisual?.();main=null;frames=[];renderEpoch++;stopLogin();clearInterval(refreshTimer);refreshTimer=0;}});
     main.dialog.querySelector('.cab-back').onclick=back;
     main.body.onclick=handleClick;main.body.oninput=updateGradeForecast;draw();
-    refreshTimer=setInterval(()=>{if(main&&!document.hidden&&['attendance','questions','exams'].includes(view.page))draw({quiet:true});},30000);
+    refreshTimer=setInterval(()=>{if(main&&!document.hidden&&navigator.onLine!==false&&['attendance','questions','exams'].includes(view.page))draw({quiet:true});},90000);
   }
   function replaceCabinetBody(body,html,previousRail){
     if(previousRail){
@@ -515,7 +517,7 @@
     return html+`<div class="cab-list">${cards.join('')}</div>`+note('История показывает выбор вопросов, а не факт ответа на занятии. Отсутствие оценки не меняет эту запись.');
   }
 
-  const attendanceRoute=(group,date)=>'/attendance?group='+encodeURIComponent(group)+'&month='+date.slice(0,7);
+  const attendanceRoute=(group,date)=>'/attendance?group='+encodeURIComponent(group)+'&month='+date.slice(0,7)+'&compact=1';
   function attendancePage(groupId,group,date,data,monthMode){
     const month=date.slice(0,7),people=list(group,'people'),allLessons=list(data,'lessons'),entries=list(data);
     const dayLessons=allLessons.filter(l=>l.date===date),map=new Map(entries.map(e=>[e.personId+'|'+e.lessonKey,e]));
@@ -605,7 +607,7 @@
       const history=auditState(groupId);
       history.redo.length=0;
       history.pending.length=0;
-    },draftKey);
+    },draftKey,{successMessage:'Отметка сохранена'});
     attachChoice(form,'people','Кого отметить',people.map(p=>({value:p.id,label:p.name,detail:'№ '+p.number})),{multiple:true});
     attachChoice(form,'lessons','На каких парах',lessons.map(l=>({value:l.key,label:l.num+'-я · '+l.subject,lessonType:l.type||'other',detail:[timeLabel(l.start),timeLabel(l.end)].filter(Boolean).join('–')})),{multiple:true});
     attachChoice(form,'code','Причина',()=>Object.entries(reasonNames).map(([code,label])=>({value:code,label:code?code+' · '+label:label,attendanceCode:code,detail:code==='ПР'?'Только физкультура':'',disabled:code==='ПР'&&JSON.parse(form.elements.lessons.value).some(key=>!/физкультур|физическ/i.test(lessons.find(l=>l.key===key)?.subject||''))})));
@@ -716,17 +718,29 @@
     const log=picker.body.querySelector('.cab-audit-log');
     const undo=picker.body.querySelector('[data-cab-action=undo-last]'),redo=picker.body.querySelector('[data-cab-action=redo]');
     let applying=false;
-    const canUndo=change=>change?.id!=null&&!history.undone.has(String(change.id))&&!history.hidden.has(String(change.id));
+    const auditEntryKey=change=>(change?.personId??change?.personName)+'|'+(change?.lessonKey||'');
+    const latestVersionByEntry=()=>{
+      const latest=new Map();
+      for(const row of changes){
+        const key=auditEntryKey(row),ver=Number(row?.version||0),prev=latest.get(key)??-1;
+        if(ver>prev)latest.set(key,ver);
+      }
+      return latest;
+    };
+    const canUndo=(change,latest=latestVersionByEntry())=>change?.id!=null
+      &&!history.undone.has(String(change.id))
+      &&!history.hidden.has(String(change.id))
+      &&Number(change.version||0)===latest.get(auditEntryKey(change));
     function update(){
-      const scroll=picker.body.scrollTop;
+      const scroll=picker.body.scrollTop,latest=latestVersionByEntry();
       const shown=changes.filter(change=>!history.hidden.has(String(change.id))).slice(0,50);
       log.innerHTML=shown.length?shown.map(change=>{
         const undone=history.undone.has(String(change.id));
         const time=new Date(change.at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
         const subject=change.lessonSubject||change.subject;
-        return `<article class="cab-card cab-audit-entry"><div class="cab-audit-meta"><small>${escape(change.actorName||'Участник')} · ${escape(time)}</small>${undone?badge('Отменено','muted'):''}</div><h3>${escape(change.personName||'Участник')} · ${escape(dateLabel(change.date))}</h3>${subject?`<small>${escape(subject)}</small>`:''}<div class="cab-audit-change" aria-label="Было и стало">${auditMark(change.before)}<span class="cab-audit-arrow" aria-hidden="true">${icons.next}</span>${auditMark(change.after)}</div>${canUndo(change)?`<div class="cab-card-actions">${action('Отменить правку','undo-entry',icons.undo,'subtle',`data-change="${escape(change.id)}"`)}</div>`:''}</article>`;
+        return `<article class="cab-card cab-audit-entry"><div class="cab-audit-meta"><small>${escape(change.actorName||'Участник')} · ${escape(time)}</small>${undone?badge('Отменено','muted'):''}</div><h3>${escape(change.personName||'Участник')} · ${escape(dateLabel(change.date))}</h3>${subject?`<small>${escape(subject)}</small>`:''}<div class="cab-audit-change" aria-label="Было и стало">${auditMark(change.before)}<span class="cab-audit-arrow" aria-hidden="true">${icons.next}</span>${auditMark(change.after)}</div>${canUndo(change,latest)?`<div class="cab-card-actions cab-audit-actions">${action('Отменить правку','undo-entry',icons.undo,'subtle',`data-change="${escape(change.id)}"`)}</div>`:''}</article>`;
       }).join(''):empty('Правок пока нет','Здесь будут видны авторы и время изменений табеля.',icons.clock);
-      undo.disabled=applying||!changes.some(canUndo);
+      undo.disabled=applying||!changes.some(change=>canUndo(change,latest));
       redo.disabled=applying||!history.redo.length;
       picker.body.scrollTop=scroll;
     }
@@ -734,16 +748,19 @@
     picker.body.onclick=async event=>{
       const button=event.target.closest('[data-cab-action]');
       if(!button||button.disabled||applying||group!==selectedGroup())return;
-      const restoring=button.dataset.cabAction==='redo';
+      const restoring=button.dataset.cabAction==='redo',latest=latestVersionByEntry();
       const change=restoring?history.redo.at(-1):button.dataset.cabAction==='undo-last'
-        ?changes.find(canUndo):changes.find(item=>String(item.id)===button.dataset.change&&canUndo(item));
+        ?changes.find(item=>canUndo(item,latest)):changes.find(item=>String(item.id)===button.dataset.change&&canUndo(item,latest));
       if(!change)return;
       const knownIds=new Set(changes.map(item=>String(item.id)));
       applying=true;undo.disabled=true;redo.disabled=true;button.disabled=true;
       try{
         await api('/attendance/undo',{method:'POST',body:{changeId:change.id}});
-        if(restoring)history.redo.pop();
-        else{
+        if(restoring){
+          history.redo.pop();
+          history.hidden.delete(String(change.id));
+          if(change.undoOf!=null)history.undone.delete(String(change.undoOf));
+        }else{
           history.undone.add(String(change.id));
           history.pending.push({change,knownIds});
         }
@@ -820,7 +837,7 @@
       const records=entries.filter(item=>item.subjectId===subject.id);
       const sum=records.reduce((total,item)=>total+Number(item.value),0);
       const average=records.length?sum/records.length:null;
-      return context+`<div class="cab-summary cab-subject-summary"><div class="cab-stat"><strong${gradeTone(average)}>${average===null?'—':number(average)}</strong><span>средний балл</span></div><div class="cab-stat"><strong>${records.length}</strong><span>внесено отметок</span></div></div>`+button+gradeHistory(records)+gradeDistribution(records)+gradeForecast(records,sum);
+      return context+`<div class="cab-summary cab-subject-summary"><div class="cab-stat"><strong${gradeTone(average)}>${average===null?'—':number(average)}</strong><span>средний балл</span></div><div class="cab-stat"><strong>${records.length}</strong><span>внесено отметок</span></div></div>`+button+gradeHistory(records.slice().reverse())+gradeDistribution(records)+gradeForecast(records,sum);
     }
     screen.gradeSubject='';
     const sum=entries.reduce((total,item)=>total+Number(item.value),0);
@@ -846,7 +863,7 @@
     const subjectId=draftSubject?.id||entry?.subjectId||screen.subjectId||lastSubject?.id||subjects[0]?.id||'';
     const date=validDate(draft.date)?draft.date:entry?.date||(validDate(defaults.date)?defaults.date:today());
     const initialMark=/^(?:[1-9]|10)$/.test(draft.value)?draft.value:String(entry?.value||'');
-    const picker=makeSheet(entry?'Изменить оценку':'Новая оценка',`<form class="cab-form">${pickerField('subjectId','Учебная дисциплина',subjectId,subjects.find(s=>s.id===subjectId)?.name)}<div class="cab-form-grid">${pickerField('date','Дата',date,dateLabel(date))}${pickerField('value','Оценка',initialMark,initialMark||'Выбрать')}</div>${textField('comment','Комментарий',draft.comment??entry?.comment??'','За что получена оценка — необязательно')}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить оценку</button></form>`);
+    const picker=makeSheet(entry?'Изменить оценку':'Новая оценка',`<form class="cab-form">${pickerField('subjectId','Учебная дисциплина',subjectId,subjects.find(s=>s.id===subjectId)?.name)}<div class="cab-form-grid">${pickerField('date','Дата',date,dateLabel(date))}${pickerField('value','Оценка',initialMark,initialMark||'Выбрать')}</div>${textField('comment','Комментарий',draft.comment??entry?.comment??'','За что получена оценка — необязательно',{maxLength:1000})}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить оценку</button></form>`);
     const form=submitForm(picker,async form=>{
       if(!form.elements.value.value)throw apiError('Выберите оценку от 1 до 10.');
       const selection={subjectId:form.elements.subjectId.value,date:form.elements.date.value};
@@ -859,7 +876,7 @@
         label.textContent='Выбрать';
         gradeVisual.setGradeTone(label,'');
       }
-    },draftKey);
+    },draftKey,{successMessage:'Оценка сохранена'});
     attachChoice(form,'subjectId','Учебная дисциплина',subjects.map(s=>({value:s.id,label:s.name})));
     attachChoice(form,'value','Оценка',Array.from({length:10},(_,i)=>({value:String(i+1),label:String(i+1),grade:i+1})));
     attachDate(form,'date');
@@ -965,7 +982,7 @@
     initial.date=validDate(initial.date)?initial.date:defaultDate;
     const day=initial.scope==='day';
     const scopeOptions=[{value:'subject',label:'К предмету'},{value:'day',label:'К учебному дню'}];
-    const picker=makeSheet(entry?'Изменить заметку':'Новая заметка',`<form class="cab-form">${pickerField('scope','К чему относится заметка',day?'day':'subject',scopeOptions[day?1:0].label)}<div data-note-subject ${day?'hidden':''}>${pickerField('subjectId','Учебная дисциплина',subject?.id||'',subject?.name)}</div><div data-note-date ${day?'':'hidden'}>${pickerField('date','Учебный день',initial.date,dateLabel(initial.date))}</div>${textField('text','Заметка',initial.text,'Запишите то, что важно не забыть')}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить заметку</button></form>`,{className:'cab-note-editor'});
+    const picker=makeSheet(entry?'Изменить заметку':'Новая заметка',`<form class="cab-form">${pickerField('scope','К чему относится заметка',day?'day':'subject',scopeOptions[day?1:0].label)}<div data-note-subject ${day?'hidden':''}>${pickerField('subjectId','Учебная дисциплина',subject?.id||'',subject?.name)}</div><div data-note-date ${day?'':'hidden'}>${pickerField('date','Учебный день',initial.date,dateLabel(initial.date))}</div>${textField('text','Заметка',initial.text,'Запишите то, что важно не забыть',{maxLength:8000})}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить заметку</button></form>`,{className:'cab-note-editor'});
     const selection=form=>({scope:form.elements.scope.value,subjectId:form.elements.subjectId.value,date:form.elements.date.value});
     const form=submitForm(picker,async form=>{
       const text=form.elements.text.value.trim();
@@ -977,7 +994,7 @@
         safeWrite(defaultsKey,JSON.stringify(chosen));
         form.elements.text.value='';
       }
-    },draftKey);
+    },draftKey,{successMessage:'Заметка сохранена'});
     attachChoice(form,'scope','Заметка',scopeOptions);
     attachChoice(form,'subjectId','Учебная дисциплина',subjects.map(s=>({value:s.id,label:s.name})));
     attachDate(form,'date');
@@ -1056,7 +1073,7 @@
     form.querySelectorAll('[data-pref-toggle]').forEach(button=>button.onclick=()=>{const value=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(value));form.elements[button.dataset.prefToggle].value=value?'1':'0';});
     attachChoice(form,'questionBeforeMinutes','Напомнить о вопросе',[15,30,60,120,180,1440].map(value=>({value:String(value),label:value===1440?'За день':value>=60?'За '+value/60+' ч':'За '+value+' мин'})));
     attachChoice(form,'examDaysBefore','Напомнить о зачёте или экзамене',[1,2,3,7].map(value=>({value:String(value),label:'За '+value+' дн.'})));
-    form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;setInlineError(form,'');try{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;if(!time.test(form.elements.quietStart.value)||!time.test(form.elements.quietEnd.value))throw apiError('Время указывается в формате ЧЧ:ММ.');const p={...view.preferences,questionReminder:form.elements.questionReminder.value==='1',examReminder:form.elements.examReminder.value==='1',absenceReminder:form.elements.absenceReminder.value==='1',questionBeforeMinutes:Number(form.elements.questionBeforeMinutes.value),examDaysBefore:Number(form.elements.examDaysBefore.value),quietStart:form.elements.quietStart.value,quietEnd:form.elements.quietEnd.value,...(me.owner&&contextPerson?{personId:contextPerson}:{})};delete p.ok;await api('/preferences',{method:'POST',body:p});}catch(error){setInlineError(form,error.message);}finally{submit.disabled=false;}};
+    form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;setInlineError(form,'');try{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;if(!time.test(form.elements.quietStart.value)||!time.test(form.elements.quietEnd.value))throw apiError('Время указывается в формате ЧЧ:ММ.');const p={...view.preferences,questionReminder:form.elements.questionReminder.value==='1',examReminder:form.elements.examReminder.value==='1',absenceReminder:form.elements.absenceReminder.value==='1',questionBeforeMinutes:Number(form.elements.questionBeforeMinutes.value),examDaysBefore:Number(form.elements.examDaysBefore.value),quietStart:form.elements.quietStart.value,quietEnd:form.elements.quietEnd.value,...(me.owner&&contextPerson?{personId:contextPerson}:{})};delete p.ok;await api('/preferences',{method:'POST',body:p});view.preferences=p;toast('Настройки сохранены');}catch(error){setInlineError(form,error.message);}finally{submit.disabled=false;}};
   }
 
   async function handleClick(event){
@@ -1154,10 +1171,18 @@
     }catch{if(container.isConnected&&claimViews.get(container)===epoch)rows.forEach(row=>setChip(row,'Нет связи',false,()=>makeSheet('Статус вопроса',`${note('Сейчас не удалось получить данные опроса. Подключение проверится после возвращения в расписание.')}<div class="cab-actions">${action('Повторить','retry-claim')}</div>`,{onMount:picker=>{picker.body.querySelector('[data-cab-action=retry-claim]').onclick=()=>{picker.close();decorateQuestions(container,match,{force:true});};}})));}
   }
 
+  function openFromHash(){
+    if(location.hash==='#cabinet'){
+      try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+      open();
+    }
+  }
   function initialize(){
     document.getElementById('cabinetOpen')?.addEventListener('click',()=>open());
     document.getElementById('cabinetExamsOpen')?.addEventListener('click',()=>open('exams'));
     updateEntry();restoreSession();
+    openFromHash();
+    window.addEventListener('hashchange',openFromHash);
     window.addEventListener('online',()=>{if(token&&!me)restoreSession();});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(token&&!me){restoreSession();return;}if(main&&me&&['home','attendance','questions','exams'].includes(view.page))draw({quiet:true});});
   }

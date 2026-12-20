@@ -257,6 +257,7 @@
 .cab-absence-list>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0}
 .cab-absence-list>div+div{border-top:1px solid var(--glass-line)}
 .cab-absence-list strong{white-space:nowrap}
+.lesson,.cab-attendance-person{contain:layout style}
 @media(forced-colors:active){[data-session-date]{color:LinkText!important}}
 
 :root[data-schedule-widget] body{min-height:100dvh;background:none}

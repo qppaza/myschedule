@@ -613,7 +613,7 @@
     document.addEventListener('amia-cabinet-auth', () => refreshQuestionClaims(true));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshQuestionClaims(true); });
     window.addEventListener('online', () => refreshQuestionClaims(true));
-    window.setInterval(() => refreshQuestionClaims(), 30000);
+    window.setInterval(() => { if (!document.hidden && navigator.onLine !== false) refreshQuestionClaims(); }, 90000);
     const count = byId('studySubjectCount');
     if (count) count.textContent = `${subjects.length} дисциплин · Вопросы и планы занятий`;
     if (window.GlassUI?.mountSheet) {

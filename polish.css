@@ -411,3 +411,108 @@ body,button,input,textarea,select{font-family:var(--app-font-family);font-optica
   outline:none;
  }
 }
+
+/* v82: Dual-Theme Flowing Liquid Aurora (100% GPU compositor, zero runtime blur).
+   Inspired by Apple / Linear / Stripe ambient depth with crisp WCAG contrast. */
+:root[data-theme]{
+ --bg:#0b0e17;
+ --text:#f5f7fc;
+ --muted:#aeb7cc;
+ --border:rgba(255,255,255,.10);
+ --glass-panel:linear-gradient(148deg,rgba(24,29,48,.74) 0%,rgba(16,20,34,.66) 100%);
+ --glass-panel-line:rgba(255,255,255,.10);
+ --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(255,255,255,.03),0 8px 26px rgba(4,6,14,.32);
+ --glass-face:linear-gradient(160deg,rgba(36,43,68,.78) 0%,rgba(22,27,44,.70) 100%);
+ --glass-line:rgba(255,255,255,.14);
+ --glass-depth:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -1px 0 rgba(255,255,255,.04),0 3px 10px rgba(4,6,14,.28);
+ --glass-sheet:linear-gradient(155deg,rgba(22,26,42,.92) 0%,rgba(14,17,29,.90) 100%);
+ --glass-sheet-solid:#121625;
+ --glass-row:rgba(255,255,255,.045);
+ --glass-lens-face:linear-gradient(155deg,rgba(128,148,255,.28) 0%,rgba(74,196,192,.18) 55%,rgba(166,120,240,.22) 100%);
+ --glass-lens-line:rgba(196,214,255,.34);
+ --glass-lens-depth:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(180,205,255,.10),0 4px 14px rgba(10,14,32,.36);
+ --aurora-base:#0b0e17;
+ --aurora-wash:linear-gradient(145deg,rgba(24,30,54,.58) 0%,rgba(11,14,23,.24) 52%,rgba(22,18,40,.50) 100%);
+ --aurora-orb-a:radial-gradient(circle,rgba(94,114,235,.40) 0%,rgba(116,92,240,.18) 36%,transparent 70%);
+ --aurora-orb-b:radial-gradient(circle,rgba(38,198,186,.30) 0%,rgba(48,146,214,.14) 36%,transparent 70%);
+ --aurora-orb-c:radial-gradient(circle,rgba(162,96,232,.28) 0%,rgba(112,74,198,.11) 36%,transparent 70%);
+ --aurora-orb-d:radial-gradient(circle,rgba(226,122,138,.20) 0%,rgba(214,146,112,.08) 36%,transparent 70%);
+}
+:root[data-theme=light]{
+ --bg:#f3f5fb;
+ --text:#111827;
+ --muted:#4f5d78;
+ --border:rgba(15,23,42,.09);
+ --glass-panel:linear-gradient(148deg,rgba(255,255,255,.82) 0%,rgba(247,249,255,.70) 100%);
+ --glass-panel-line:rgba(28,44,74,.10);
+ --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.62),0 6px 20px rgba(31,48,88,.08);
+ --glass-face:linear-gradient(160deg,rgba(255,255,255,.90) 0%,rgba(242,246,253,.78) 100%);
+ --glass-line:rgba(28,44,74,.13);
+ --glass-depth:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.70),0 2px 8px rgba(31,48,88,.08);
+ --glass-sheet:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(242,245,252,.92) 100%);
+ --glass-sheet-solid:#f4f6fc;
+ --glass-row:rgba(255,255,255,.62);
+ --glass-lens-face:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(225,236,255,.80) 52%,rgba(224,244,240,.82) 100%);
+ --glass-lens-line:rgba(70,104,158,.28);
+ --glass-lens-depth:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(190,210,242,.38),0 4px 12px rgba(38,62,108,.12);
+ --aurora-base:#f3f5fb;
+ --aurora-wash:linear-gradient(145deg,rgba(255,255,255,.54) 0%,rgba(243,246,253,.18) 52%,rgba(235,240,255,.46) 100%);
+ --aurora-orb-a:radial-gradient(circle,rgba(110,168,255,.42) 0%,rgba(154,198,255,.18) 36%,transparent 70%);
+ --aurora-orb-b:radial-gradient(circle,rgba(88,218,192,.36) 0%,rgba(146,228,222,.14) 36%,transparent 70%);
+ --aurora-orb-c:radial-gradient(circle,rgba(182,146,255,.36) 0%,rgba(208,180,255,.13) 36%,transparent 70%);
+ --aurora-orb-d:radial-gradient(circle,rgba(255,188,146,.30) 0%,rgba(255,214,186,.11) 36%,transparent 70%);
+}
+
+:root[data-theme] .ambient{
+ position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict;
+ background:var(--aurora-base)!important;animation:none!important;
+ transition:background-color .45s ease;
+}
+:root[data-theme] .ambient::after{content:none!important}
+:root[data-theme] .ambient-wash{
+ position:absolute!important;inset:0!important;pointer-events:none;
+ background:var(--aurora-wash)!important;
+ animation:none!important;will-change:auto;transform:none;
+}
+:root[data-theme] .ambient-wash::after{content:none!important}
+.ambient-orb{
+ position:absolute;width:min(86vw,820px);height:min(86vw,820px);border-radius:50%;
+ pointer-events:none;will-change:transform,opacity;transform:translate3d(0,0,0);
+}
+.ambient-orb.orb-a{top:-24%;left:-18%;background:var(--aurora-orb-a);animation:aurora-drift-a 23s ease-in-out infinite alternate}
+.ambient-orb.orb-b{top:-18%;right:-20%;background:var(--aurora-orb-b);animation:aurora-drift-b 29s ease-in-out -7s infinite alternate}
+.ambient-orb.orb-c{bottom:-28%;right:-12%;background:var(--aurora-orb-c);animation:aurora-drift-c 37s ease-in-out -13s infinite alternate}
+.ambient-orb.orb-d{bottom:-22%;left:-16%;background:var(--aurora-orb-d);animation:aurora-drift-d 43s ease-in-out -5s infinite alternate}
+@keyframes aurora-drift-a{
+ 0%{transform:translate3d(-4%,-2%,0) scale(1);opacity:.84}
+ 50%{transform:translate3d(14%,10%,0) scale(1.12);opacity:1}
+ 100%{transform:translate3d(6%,20%,0) scale(.94);opacity:.82}
+}
+@keyframes aurora-drift-b{
+ 0%{transform:translate3d(4%,0,0) scale(1.04);opacity:.80}
+ 50%{transform:translate3d(-16%,12%,0) scale(.92);opacity:1}
+ 100%{transform:translate3d(-8%,22%,0) scale(1.14);opacity:.86}
+}
+@keyframes aurora-drift-c{
+ 0%{transform:translate3d(0,4%,0) scale(.96);opacity:.82}
+ 50%{transform:translate3d(-18%,-10%,0) scale(1.14);opacity:.98}
+ 100%{transform:translate3d(-6%,-20%,0) scale(1.02);opacity:.78}
+}
+@keyframes aurora-drift-d{
+ 0%{transform:translate3d(-2%,6%,0) scale(1.08);opacity:.78}
+ 50%{transform:translate3d(18%,-8%,0) scale(.95);opacity:.96}
+ 100%{transform:translate3d(10%,-18%,0) scale(1.12);opacity:.82}
+}
+:root[data-theme] .ambient[data-paused] .ambient-orb{animation-play-state:paused!important}
+
+/* Pure compositor rotation for the live analog clock hands. */
+.summary-clock .clock-hour,.summary-clock .clock-minute,.summary-clock .clock-second{transform-origin:50px 50px}
+
+@media(prefers-reduced-motion:reduce){
+ .ambient-orb{animation:none!important}
+ :root[data-theme] .ambient{transition:none}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ .ambient-orb{display:none!important}
+ :root[data-theme] .ambient{background:var(--aurora-base)!important}
+}

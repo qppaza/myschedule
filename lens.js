@@ -201,21 +201,19 @@
     });
   }
 
-  // A single white reflection follows the pressed control, including list options.
+  // A single white reflection follows the pressed control, reusing one element per host.
   const lowMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const contactSpots = new WeakMap();
   let reflection;
   function releaseLight(immediate = false) {
     if (!reflection) return;
-    const { host, spot, positioned, initial } = reflection;
+    const { spot, initial } = reflection;
     reflection = null;
     initial?.cancel();
-    function clean() {
-      spot.remove();
-      if (positioned && !host.querySelector(':scope > .glass-contact')) host.classList.remove('glass-contact-host');
-    }
-    if (immediate || !spot.animate || lowMotion?.matches) return clean();
-    const exit = spot.animate([{opacity:1},{opacity:0}], {duration:180,fill:'both'});
-    exit.finished.then(clean, clean);
+    const hide = () => { spot.style.opacity = '0'; };
+    if (immediate || !spot.animate || lowMotion?.matches) { hide(); return; }
+    const exit = spot.animate([{opacity:1},{opacity:0}], {duration:180,fill:'forwards'});
+    exit.finished.then(hide, hide);
   }
   document.addEventListener('pointerdown', event => {
     releaseLight(true);
@@ -223,18 +221,24 @@
     const action = window.GlassUI?.actionTarget?.(event.target);
     if (!action) return;
     const host = action.querySelector(':scope > .study-question-copy-face') || action;
+    let spot = contactSpots.get(host);
+    if (!spot || spot.parentNode !== host) {
+      host.classList.add('glass-contact-host');
+      spot = document.createElement('span');
+      spot.className = 'glass-contact';
+      spot.setAttribute('aria-hidden','true');
+      spot.style.opacity = '0';
+      host.append(spot);
+      contactSpots.set(host, spot);
+    }
+    const clientX = event.clientX, clientY = event.clientY;
     const box = host.getBoundingClientRect();
     if (!box.width || !box.height) return;
-    const positioned = getComputedStyle(host).position === 'static';
-    if (positioned) host.classList.add('glass-contact-host');
-    const spot = document.createElement('span');
-    spot.className = 'glass-contact';
-    spot.setAttribute('aria-hidden','true');
-    spot.style.setProperty('--beam-x', ((event.clientX - box.left) / box.width * 100) + '%');
-    spot.style.setProperty('--beam-y', ((event.clientY - box.top) / box.height * 100) + '%');
-    host.append(spot);
+    spot.style.setProperty('--beam-x', ((clientX - box.left) / box.width * 100) + '%');
+    spot.style.setProperty('--beam-y', ((clientY - box.top) / box.height * 100) + '%');
+    spot.style.opacity = '1';
     const initial = !lowMotion?.matches && spot.animate?.([{opacity:.55},{opacity:1}], {duration:125});
-    reflection = { host, spot, positioned:positioned || host.classList.contains('glass-contact-host'), initial, id:event.pointerId, x:event.clientX, y:event.clientY };
+    reflection = { host, spot, initial, id:event.pointerId, x:clientX, y:clientY };
   }, {capture:true,passive:true});
   window.addEventListener('pointermove', event => {
     const light = reflection;

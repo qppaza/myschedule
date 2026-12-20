@@ -320,6 +320,24 @@
     sheets.set(panel, api); return api;
   }
 
+  let railObserverActive = false, railCleanupFrame = 0;
+  const railObserver = new MutationObserver(() => {
+    if (railCleanupFrame) return;
+    railCleanupFrame = requestAnimationFrame(() => {
+      railCleanupFrame = 0;
+      for (const [container, rail] of rails) if (!container.isConnected) { rail.destroy?.(); rails.delete(container); }
+      if (!rails.size && railObserverActive) { railObserver.disconnect(); railObserverActive = false; }
+    });
+  });
+  function syncRailObserver() {
+    if (rails.size && !railObserverActive && document.body) {
+      railObserver.observe(document.body, { childList: true, subtree: true });
+      railObserverActive = true;
+    } else if (!rails.size && railObserverActive) {
+      railObserver.disconnect();
+      railObserverActive = false;
+    }
+  }
   function mountSegmented(container, { onSelect }) {
     if (!container || rails.has(container) || typeof window.mountDragRail !== 'function') return;
     container.classList.add('glass-segmented');
@@ -328,13 +346,10 @@
       commit: button => onSelect(button)
     });
     rails.set(container, rail);
+    syncRailObserver();
     requestAnimationFrame(() => { if (container.isConnected) rail.reflow(); });
     return rail;
   }
-  const railObserver = new MutationObserver(() => {
-    for (const [container, rail] of rails) if (!container.isConnected) { rail.destroy?.(); rails.delete(container); }
-  });
-  if (document.body) railObserver.observe(document.body, { childList: true, subtree: true });
 
   function hideToast({ immediate = false, swipeX = 0, swipeY = 0 } = {}) {
     if (!toastElement || toastElement.hidden) return;

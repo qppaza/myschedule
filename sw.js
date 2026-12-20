@@ -1,10 +1,10 @@
 'use strict';
 // Change VERSION when publishing a new offline bundle.
-const VERSION = 'myschedule-offline-v81';
+const VERSION = 'myschedule-offline-v82';
 const BASE = self.registration.scope;
 const CACHE = VERSION + ':' + BASE;
 const INDEX = new URL('index.html', BASE).href;
-const REQUIRED = ['ui.js?v=73','lesson-card.js?v=68','lens.js?v=68','polish.css?v=74','glass-motion.css?v=68','curriculum.js?v=81','study.js?v=76','study.css?v=70','install.js?v=52','install.css?v=68','cabinet.js?v=81','cabinet.css?v=79','details.css?v=77','grade-visual.js?v=75'].map(path => new URL(path, BASE).href);
+const REQUIRED = ['ui.js?v=82','lesson-card.js?v=82','lens.js?v=82','polish.css?v=82','glass-motion.css?v=82','curriculum.js?v=82','study.js?v=82','study.css?v=82','install.js?v=82','install.css?v=82','cabinet.js?v=82','cabinet.css?v=82','details.css?v=82','grade-visual.js?v=82'].map(path => new URL(path, BASE).href);
 const ASSETS = [...REQUIRED, ...['icon-light.png?v=23', 'manifest-light.webmanifest?v=30', 'manifest.webmanifest?v=30', 'icon-192.png?v=7', 'icon-512.png?v=7', 'apple-touch-icon.png?v=7'].map(path => new URL(path, BASE).href)];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -61,7 +61,11 @@ self.addEventListener('fetch', event => {
           cache: manualRefresh ? 'reload' : 'default'
         });
         if (!response.ok) throw new Error('Page unavailable');
-        try { await cache.put(INDEX, response.clone()); } catch (_) {}
+        try {
+          const copy = response.clone();
+          const html = await copy.text();
+          if (html.includes('cabinet.js?v=82')) await cache.put(INDEX, response.clone());
+        } catch (_) {}
         return response;
       } finally { clearTimeout(timer); }
     });

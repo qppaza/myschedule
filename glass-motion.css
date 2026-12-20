@@ -98,34 +98,7 @@
   }
 }
 
-@supports (animation-timeline: scroll(self block)) {
-  @property --sheet-fade-start {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-
-  @property --sheet-fade-end {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-
-  @media (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
-    .study-body:not(:has(:focus-visible,.study-subject-menu:not([hidden]))) {
-      mask-image: linear-gradient(to bottom, transparent, #000 var(--sheet-fade-start),
-        #000 calc(100% - var(--sheet-fade-end)), transparent);
-      animation: glass-scroll-edges linear both;
-      animation-timeline: scroll(self block);
-    }
-  }
-
-  @keyframes glass-scroll-edges {
-    0% { --sheet-fade-start: 0px; --sheet-fade-end: 7px; }
-    8%, 92% { --sheet-fade-start: 7px; --sheet-fade-end: 7px; }
-    100% { --sheet-fade-start: 7px; --sheet-fade-end: 0px; }
-  }
-}
+/* Static subtle edge shadow on .study-dialog-top replaces per-pixel scroll-driven mask-image repaints. */
 
 @media (max-width: 700px) {
   :root[data-theme] :is(.shared-sheet,#groupOverlay #groupDialog) {
