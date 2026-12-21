@@ -1128,6 +1128,7 @@
         button.removeAttribute('data-pressing');
         button.removeAttribute('data-dragging');
         if(ended.moved){
+          window.AmiaSnow?.setBusy?.(false);
           suppressClickUntil=Date.now()+360;
           if(cancelled){applySwitch(button,ended.startOn,false);}
           else{
@@ -1145,6 +1146,7 @@
           if(Math.abs(dx)<6)return;
           drag.moved=true;
           button.dataset.dragging='true';
+          window.AmiaSnow?.setBusy?.(true);
         }
         event.preventDefault();
         drag.dx=dx;

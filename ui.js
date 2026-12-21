@@ -228,24 +228,36 @@
     job.animation?.cancel();
     jobs.delete(panel);
   }
+  function syncModalOpenState() {
+    const group = byId('groupOverlay');
+    const open = Boolean(document.querySelector('dialog[open]') || (group && !group.hidden));
+    if (open) document.documentElement.dataset.modalOpen = 'true';
+    else delete document.documentElement.dataset.modalOpen;
+  }
   function clearSheetStyle(panel) {
     panel.style.removeProperty('transform');
     panel.style.removeProperty('opacity');
     panel.style.removeProperty('transition');
     panel.removeAttribute('data-sheet-dragging');
+    panel.removeAttribute('data-sheet-animating');
     panel.removeAttribute('data-sheet-closing');
   }
-  const rest = 'translate3d(0,0,0) scale(1)';
+  const rest = 'translate3d(0,0,0)';
   const easeOut = 'cubic-bezier(.22,1,.36,1)';
   const easeIn = 'cubic-bezier(.4,0,.7,1)';
-  function settleSheet(panel, frames, duration, easing = easeOut) {
+  function settleSheet(panel, frames, duration, easing = easeOut, onDone = null) {
+    panel.setAttribute('data-sheet-animating', '');
+    window.AmiaSnow?.setBusy?.(true);
     const animation = panel.animate(frames, { duration, easing, fill: 'both' });
     const job = { animation };
     jobs.set(panel, job);
-    animation.finished?.then(() => {
+    const done = () => {
       if (jobs.get(panel) !== job) return;
       clearSheetStyle(panel); jobs.delete(panel); animation.cancel();
-    }, () => {});
+      window.AmiaSnow?.setBusy?.(false);
+      onDone?.();
+    };
+    animation.finished?.then(done, done);
   }
   function animateView(element, direction = 0) {
     if (!element || reduced() || typeof element.animate !== 'function') return;
@@ -280,42 +292,50 @@
   function openSheet(panel) {
     if (!panel) return;
     cancelJob(panel); clearSheetStyle(panel);
-    window.AmiaSnow?.promote?.();
-    if (reduced() || typeof panel.animate !== 'function') return;
+    syncModalOpenState();
+    if (reduced() || typeof panel.animate !== 'function') {
+      window.AmiaSnow?.promote?.();
+      return;
+    }
     const bottomSheet = mobile();
+    const afterOpen = () => window.AmiaSnow?.promote?.();
     if (panel.hasAttribute('data-cab-steady')) {
-      settleSheet(panel, [{ opacity: .4, transform: bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)' }, { opacity: 1, transform: rest }], 175);
+      settleSheet(panel, [{ opacity: .55, transform: bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)' }, { opacity: 1, transform: rest }], 165, easeOut, afterOpen);
       return;
     }
     settleSheet(panel, [
-      { opacity: 0, transform: bottomSheet ? 'translate3d(0,28px,0) scale(.988)' : 'translate3d(0,12px,0) scale(.975)' },
+      { opacity: 0, transform: bottomSheet ? 'translate3d(0,26px,0)' : 'translate3d(0,12px,0)' },
       { opacity: 1, transform: rest }
-    ], bottomSheet ? 300 : 250);
+    ], bottomSheet ? 250 : 210, easeOut, afterOpen);
   }
   function closeSheet(panel, finalize) {
     if (!panel || panel.hasAttribute('data-sheet-closing')) return;
     if (reduced() || typeof panel.animate !== 'function') {
-      cancelJob(panel); clearSheetStyle(panel); finalize(); return;
+      cancelJob(panel); clearSheetStyle(panel); finalize(); syncModalOpenState(); return;
     }
     const pose = getComputedStyle(panel);
     const from = pose.transform === 'none' ? rest : pose.transform;
     const opacity = pose.opacity;
     const bottomSheet = mobile();
-    const distance = bottomSheet ? Math.max(window.innerHeight - panel.getBoundingClientRect().top + 16, panel.offsetHeight) : 10;
+    const distance = bottomSheet ? Math.min(Math.max(window.innerHeight - panel.getBoundingClientRect().top + 16, 180), window.innerHeight) : 10;
     cancelJob(panel);
     panel.setAttribute('data-sheet-closing', '');
-    const duration = panel.hasAttribute('data-cab-steady') ? 130 : bottomSheet ? 225 : 165;
+    panel.setAttribute('data-sheet-animating', '');
+    window.AmiaSnow?.setBusy?.(true);
+    const duration = panel.hasAttribute('data-cab-steady') ? 125 : bottomSheet ? 200 : 150;
     let done = false, job;
     const finish = () => {
       if (done || jobs.get(panel) !== job) return; done = true;
       clearTimeout(job?.timer);
       jobs.delete(panel); clearSheetStyle(panel);
       finalize();
+      syncModalOpenState();
+      window.AmiaSnow?.setBusy?.(false);
       job?.animation?.cancel();
     };
     const animation = panel.animate([
       { opacity, transform: from },
-      { opacity: 0, transform: `translate3d(0,${distance}px,0) scale(${bottomSheet ? .992 : .98})` }
+      { opacity: 0, transform: `translate3d(0,${distance}px,0)` }
     ], { duration, easing: easeIn, fill: 'both' });
     job = { animation, timer: setTimeout(finish, duration + 60) };
     jobs.set(panel, job);
@@ -391,6 +411,7 @@
         cancelJob(panel); clearSheetStyle(panel);
         drag.active = true;
         panel.setAttribute('data-sheet-dragging', '');
+        window.AmiaSnow?.setBusy?.(true);
       }
       drag.dy = dy;
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (drag) setOffset(drag.dy); });
@@ -401,6 +422,7 @@
       drag = null;
       if (frame) cancelAnimationFrame(frame);
       frame = 0; release(ended.id);
+      if (ended.active) window.AmiaSnow?.setBusy?.(false);
       return ended;
     }
     function finish(event, cancelled = false) {
@@ -576,6 +598,7 @@
   window.addEventListener('blur', clearPress);
   document.addEventListener('close', event => {
     if (toastElement && !toastElement.hidden && event.target.contains?.(toastElement)) document.body.append(toastElement);
+    syncModalOpenState();
   }, true);
 
   function setupGroupSheet() {
@@ -663,7 +686,7 @@
 
   function setupHapticToggle() {
     syncHapticUI();
-    byId('hapticToggle')?.addEventListener('click', () => setHapticsEnabled(!hapticsEnabled, true));
+    byId('hapticToggle')?.addEventListener('click', () => setHapticsEnabled(!hapticsEnabled, false));
   }
   function initialize() { setupHapticToggle(); setupGroupSheet(); setupAcademyLink(); }
   window.GlassUI = { toast, hideToast, openSheet, closeSheet, animateView, closePopover, mountSheet, mountSegmented, actionTarget, panelOpened, panelClosed, navigationStep, navigationStepClosed };

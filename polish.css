@@ -62,13 +62,13 @@
 
 /* Lightweight transient feedback, in the active modal's own top layer. */
 .glass-toast[hidden]{display:none!important}
-.glass-toast{position:fixed;z-index:1000;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,0);display:flex;align-items:center;gap:7px;width:max-content;max-width:min(340px,calc(100% - 30px));min-height:38px;padding:3px 5px 3px 11px;border-radius:16px;border:1px solid var(--liquid-selected-edge);background:var(--toast-fill);box-shadow:inset 0 1px 0 #fff4,0 7px 24px #100b1726;color:var(--text);backdrop-filter:blur(26px) saturate(135%);-webkit-backdrop-filter:blur(26px) saturate(135%);touch-action:none;user-select:none;-webkit-user-select:none;will-change:auto}
-.glass-toast-mark{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:transparent;color:var(--live,var(--control-ink))}
+.glass-toast{position:fixed;z-index:1000;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,0);display:flex;align-items:center;gap:7px;width:max-content;max-width:min(340px,calc(100% - 30px));min-height:38px;padding:3px 5px 3px 11px;border-radius:16px;border:1px solid var(--liquid-selected-edge);background:var(--toast-fill);box-shadow:inset 0 1px 0 #fff4,0 7px 22px #100b1726;color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:none;user-select:none;-webkit-user-select:none;will-change:auto}
+.glass-toast-mark{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:transparent;color:var(--control-ink)}
 .glass-toast-mark svg{width:15px;height:15px}
 .glass-toast-text{min-width:0;font-size:12px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
 .glass-toast-close{display:grid;place-items:center;flex:none;min-height:30px;height:30px;width:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none}
 .glass-toast-close svg{width:16px;height:16px}
-:root[data-theme=light] .glass-toast{box-shadow:inset 0 1px 0 #fff,0 10px 32px #4d34592b}
+:root[data-theme=light] .glass-toast{box-shadow:inset 0 1px 0 #fff,0 8px 24px rgba(24,22,20,.14)}
 .study-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @supports not (backdrop-filter:blur(1px)){.glass-toast{background:var(--liquid-solid)}}
 @media(prefers-reduced-motion:reduce){:root :is(button,a[href],[role=button],.day-thumb,#segThumb,.date-thumb,.glass-choice-thumb){transition:none!important}:root :is(button,a[href],summary,[role=button],[role=option],[role=link]):is(:active,[data-ui-pressed=true]){transform:none!important;filter:none!important}:root :is(.is-dragging,.has-preview)>:is(.day-thumb,#segThumb,.date-thumb,.glass-choice-thumb){scale:1!important}}
@@ -226,22 +226,7 @@ body,button,input,textarea,select{font-family:var(--app-font-family);font-optica
  border-color:var(--glass-panel-line);
  box-shadow:inset 0 1px 2px #1b12231a;
 }
-:root[data-theme] .cab-switch{
- background:var(--glass-tray);
- border-color:var(--glass-line);
- box-shadow:inset 0 1px 4px #1c153138;
-}
-:root[data-theme] .cab-switch[aria-pressed=true]{
- background:color-mix(in srgb,var(--live,#6cdbc2) 27%,var(--glass-tray));
- border-color:color-mix(in srgb,var(--live,#6cdbc2) 55%,var(--glass-line));
-}
-:root[data-theme] .cab-switch::before{
- background:linear-gradient(143deg,#fff,#e7deef 60%,#fcfff4);
- border:1px solid #fff9;
- box-shadow:0 2px 6px #1f142546,inset 0 -1px 0 #7d6b8a28;
-}
-:root[data-theme] .cab-switch:is(:active,[data-ui-pressed=true])::before{scale:1.1 1}
-:root[data-theme] .cab-switch[aria-pressed=true]::before{background:linear-gradient(145deg,#fff,#e2fff1 64%,#d7e7e0)}
+/* Legacy switch rules removed — clear neutral Liquid Glass switches are defined below. */
 
 :root[data-theme] :is(.day-thumb,.date-thumb,.glass-choice-thumb,.segmented>#segThumb){
  --lens-inset:0;
@@ -543,11 +528,12 @@ html,body{
 :root[data-theme] #hapticToggle.haptic-toggle[aria-pressed=false] .haptic-waves{opacity:.14}
 :root[data-theme] #hapticToggle.haptic-toggle[aria-pressed=false] .haptic-slash{opacity:.88}
 
-/* Clean non-overlapping 4-button cluster: horizontal row on desktop, balanced 2x2 square on mobile. */
+/* Clean non-overlapping 4-button cluster: horizontal row on desktop, balanced 2x2 square on mobile
+   (Haptics on the LEFT of Winter Snowflake in both layouts). */
 :root .intro .theme-settings .offline-status{order:1;margin:0}
 :root .intro .theme-settings #themeToggle{order:2}
-:root .intro .theme-settings #snowToggle{order:3}
-:root .intro .theme-settings #hapticToggle{order:4}
+:root .intro .theme-settings #hapticToggle{order:3}
+:root .intro .theme-settings #snowToggle{order:4}
 @media(min-width:701px){
  :root .intro .theme-settings{
   position:static;flex-direction:row;align-items:center;justify-content:flex-start;
@@ -558,7 +544,7 @@ html,body{
  :root .intro p{margin:0}
 }
 @media(max-width:700px){
- :root .intro{position:relative}
+ :root .intro{position:relative;padding-right:100px}
  :root .intro .theme-settings{
   position:absolute;top:0;right:0;display:flex;flex-direction:row;flex-wrap:wrap;
   align-items:center;justify-content:flex-end;width:88px;gap:6px 8px;padding:0;margin:0;
@@ -568,22 +554,37 @@ html,body{
  }
  :root .intro .theme-settings :is(.snow-icon,.haptic-icon,.appearance-icon,.offline-icon svg){width:19px;height:19px}
  :root .intro .eyebrow{
-  display:block;padding:5px 98px 0 0;margin:0 0 4px;min-height:0;line-height:1.3;
+  display:block;padding:5px 0 0;margin:0 0 4px;min-height:0;line-height:1.3;
  }
- :root .intro h1{margin:0 0 6px;padding-right:96px;line-height:1.08}
+ :root .intro h1{margin:0 0 6px;padding-right:0;line-height:1.08}
  :root .intro #todayLine{margin:0;line-height:1.4}
 }
 
-/* v85: Tighter vertical rhythm inside #summaryCard so subject sits neatly closer to time. */
-:root #summary .summary-head{margin-bottom:8px}
-:root #summary .summary-with-clock .summary-start{line-height:1.02}
-:root #summary .summary-subject{margin:6px 0 8px;line-height:1.28}
-:root #summary .summary-with-clock .summary-subject{margin:5px 0 8px;line-height:1.28}
+/* v88: Symmetrical, balanced optical rhythm inside #summaryCard (time / subject / meta evenly spaced). */
+:root #summaryCard{padding:20px}
+@media(max-width:700px){:root #summaryCard{padding:18px}}
+:root #summary .summary-head{margin:0 0 12px;min-height:16px}
+:root #summary .summary-with-clock{align-items:center;gap:16px}
+:root #summary .summary-with-clock .summary-copy{display:flex;flex-direction:column;gap:10px}
+:root #summary .summary-with-clock .summary-mainline{display:flex;align-items:center;gap:8px 10px}
+:root #summary .summary-with-clock .summary-start{line-height:1.05}
+:root #summary .summary-subject,
+:root #summary .summary-with-clock .summary-subject{margin:0;line-height:1.32}
+:root #summary .summary-with-clock .summary-meta{display:flex;align-items:center;gap:8px 10px}
+:root #summary .summary-with-clock .summary-clock>span{margin-top:8px}
+:root #summary .summary-timing{margin:16px 0 0;padding-top:14px}
+:root #summary .summary-track{margin-top:12px}
 
-/* Remove backdrop-filter blur readback across ALL scrolling chrome & controls for 60-120 FPS on Opera/iOS/Android. */
+/* Remove backdrop-filter blur readback across ALL scrolling chrome, controls & dialog backdrops for 60-120 FPS. */
 :root[data-theme] :is(.glass,.lesson,.summary,.calendar,#groupBtn,#offlineStatus,#todayBtn,#dateOpen,.arrows button,.dialog-head button,.study-library-entry,.cabinet-entry,.cab-card,.cab-tile,.cab-action,.cab-stat,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-subject-row,.study-topic-row,.study-questions li,.study-drive-link,.study-eumk-link,.install-prompt,.glass-toast){
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
+:root[data-theme] :is(.cabinet-dialog,.cab-picker,.cabinet-picker,.study-dialog,.install-dialog,.academy-dialog)::backdrop{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+:root .study-body{contain:layout style;-webkit-overflow-scrolling:touch}
+:root :is(.cab-card,.cab-tile,.cab-attendance-person,.study-subject-row,.study-topic-row,.study-questions li,.cab-switch-row){contain:layout style}
+:root [data-sheet-animating]{will-change:transform,opacity}
 :root .lesson{
  content-visibility:auto;contain-intrinsic-size:auto 156px;
  animation:amia-card-in .26s var(--ui-ease) both;
@@ -600,7 +601,8 @@ html,body{
  :root :is(.cab-tile,.study-subject-row,.study-topic-row,.cabinet-entry,.study-library-entry):hover{transform:translate3d(0,-1px,0)}
 }
 
-/* 2-layer GPU-composited Silk Prism flowing background (visibly moves on Opera/Chrome/iOS/Android). */
+/* GPU-composited Silk Prism flowing background: pure translate3d (zero scale re-rasterization),
+   smaller overshoot, and automatically paused while an opaque modal sheet is open. */
 :root[data-theme] .ambient{
  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict;
  background:var(--bg)!important;animation:none!important;
@@ -608,28 +610,30 @@ html,body{
 }
 :root[data-theme] .ambient::after{content:none!important}
 .ambient-flow{
- position:absolute;inset:-30%;pointer-events:none;
+ position:absolute;inset:-12%;pointer-events:none;
  background:var(--silk-flow-bg);
  will-change:transform;transform:translate3d(0,0,0);
- animation:silk-flow 16s ease-in-out infinite alternate!important;
+ animation:silk-flow 18s ease-in-out infinite alternate!important;
 }
 .ambient-veil{
- position:absolute;inset:-20%;pointer-events:none;
+ position:absolute;inset:-12%;pointer-events:none;
  background:var(--silk-veil-bg);
  will-change:transform,opacity;transform:translate3d(0,0,0);
- animation:silk-veil 12s ease-in-out -4s infinite alternate!important;
+ animation:silk-veil 14s ease-in-out -4s infinite alternate!important;
 }
 @keyframes silk-flow{
- 0%{transform:translate3d(-7%,-6%,0) scale(1)}
- 50%{transform:translate3d(8%,5%,0) scale(1.08)}
- 100%{transform:translate3d(-3%,9%,0) scale(.97)}
+ 0%{transform:translate3d(-5%,-4%,0)}
+ 50%{transform:translate3d(5%,3%,0)}
+ 100%{transform:translate3d(-2%,5%,0)}
 }
 @keyframes silk-veil{
- 0%{transform:translate3d(10%,-8%,0) scale(1.02);opacity:.22}
- 50%{transform:translate3d(-4%,3%,0) scale(.96);opacity:.90}
- 100%{transform:translate3d(-10%,10%,0) scale(1.05);opacity:.38}
+ 0%{transform:translate3d(6%,-5%,0);opacity:.24}
+ 50%{transform:translate3d(-3%,2%,0);opacity:.88}
+ 100%{transform:translate3d(-6%,6%,0);opacity:.38}
 }
-:root[data-theme] .ambient[data-paused] :is(.ambient-flow,.ambient-veil,.ambient-subject){animation-play-state:paused!important}
+:root[data-theme] .ambient[data-paused] :is(.ambient-flow,.ambient-veil,.ambient-subject),
+:root[data-modal-open=true] .ambient :is(.ambient-flow,.ambient-veil,.ambient-subject){animation-play-state:paused!important}
+:root[data-modal-open=true] .shell :is(.winter-garland-svg .g-a,.winter-garland-svg .g-b){animation-play-state:paused!important}
 
 /* v87: Dynamic current-subject atmosphere across backdrop, subtle glass rims, and breathing garland. */
 :root[data-theme]{
@@ -672,7 +676,7 @@ html,body{
 :root[data-theme=light][data-lesson-live=on]{--subj-a1:.30;--subj-a2:.22}
 
 .ambient-subject{
- position:absolute;inset:-18%;pointer-events:none;opacity:0;
+ position:absolute;inset:-12%;pointer-events:none;opacity:0;
  background:
   radial-gradient(54% 48% at 20% 20%,rgba(var(--subj-rgb),var(--subj-a1)) 0%,transparent 72%),
   radial-gradient(48% 44% at 82% 72%,rgba(var(--subj-rgb-2),var(--subj-a2)) 0%,transparent 72%);
@@ -683,9 +687,9 @@ html,body{
 :root[data-theme][data-active-kind]:not([data-active-kind=none]) .ambient-subject{opacity:.62}
 :root[data-theme][data-active-kind]:not([data-active-kind=none])[data-lesson-live=on] .ambient-subject{opacity:.96}
 @keyframes silk-subject{
- 0%{transform:translate3d(-5%,-4%,0) scale(1)}
- 50%{transform:translate3d(6%,4%,0) scale(1.06)}
- 100%{transform:translate3d(-2%,6%,0) scale(.98)}
+ 0%{transform:translate3d(-4%,-3%,0)}
+ 50%{transform:translate3d(5%,3%,0)}
+ 100%{transform:translate3d(-2%,4%,0)}
 }
 
 /* Subtle subject light reflection across cards & surrounding glass surfaces. */
@@ -713,14 +717,14 @@ html,body{
  background:radial-gradient(70% 42% at 50% 0%,rgba(var(--subj-rgb),.14) 0%,transparent 72%),var(--glass-sheet)!important;
 }
 
-/* v85: Unified Smoked Obsidian / Warm Alabaster theme across ALL dialogs, popovers, backdrops, scrollbars & current card. */
+/* v85/v88: Unified Smoked Obsidian / Warm Alabaster theme across ALL dialogs with GPU-light shadows. */
 :root[data-theme] :is(.cabinet-dialog,.cab-picker,.cab-picker[data-cab-steady],.study-dialog,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover,#themeOptions,.study-subject-menu){
  background:var(--glass-sheet)!important;
  border-color:var(--glass-line)!important;
- box-shadow:var(--glass-panel-depth),0 22px 64px rgba(0,0,0,.38)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.32)!important;
 }
 :root[data-theme=light] :is(.cabinet-dialog,.cab-picker,.cab-picker[data-cab-steady],.study-dialog,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover,#themeOptions,.study-subject-menu){
- box-shadow:var(--glass-panel-depth),0 20px 56px rgba(24,22,20,.14)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.94),0 10px 26px rgba(24,22,20,.13)!important;
 }
 :root[data-theme] :is(.study-dialog,.cabinet-dialog,.cab-picker,.install-dialog,.academy-dialog)::backdrop{background:var(--sheet-backdrop)!important}
 :root[data-theme] #groupOverlay{background:var(--sheet-backdrop)!important}
@@ -780,7 +784,7 @@ html,body{
  display:block;position:absolute;left:0;right:0;top:-1px;height:26px;z-index:2;overflow:visible;opacity:.92;
 }
 :root[data-winter=on] .winter-garland-foot .garland-footer{display:block;width:100%;height:26px}
-:root[data-winter=on] .study-dialog-top{position:relative;overflow:visible;border-block-end-color:transparent!important;box-shadow:none!important}
+:root[data-winter=on] .study-dialog-top{position:relative;overflow:visible;contain:layout style;border-block-end-color:transparent!important;box-shadow:none!important}
 :root[data-winter=on] .study-body{padding-top:24px}
 :root[data-winter=on] .winter-garland-modal{
  display:block;position:absolute;left:0;right:0;bottom:-22px;height:24px;z-index:3;overflow:visible;opacity:.94;
@@ -791,8 +795,8 @@ html,body{
 .winter-garland-svg .g-cap{fill:var(--garland-cap)}
 .winter-garland-svg .g-halo{opacity:var(--garland-halo-opacity)}
 .winter-garland-svg .g-core{fill:var(--garland-core);opacity:.95}
-.winter-garland-svg .g-a{animation:garland-breathe-a 5.0s ease-in-out infinite;will-change:opacity}
-.winter-garland-svg .g-b{animation:garland-breathe-b 5.0s ease-in-out -2.5s infinite;will-change:opacity}
+.winter-garland-svg .g-a{animation:garland-breathe-a 5.0s ease-in-out infinite}
+.winter-garland-svg .g-b{animation:garland-breathe-b 5.0s ease-in-out -2.5s infinite}
 :root[data-theme][data-lesson-live=on] .winter-garland-svg .g-a{animation:garland-live-breathe 4.4s ease-in-out infinite}
 :root[data-theme][data-lesson-live=on] .winter-garland-svg .g-b{animation:garland-live-breathe 4.4s ease-in-out -2.2s infinite}
 @keyframes garland-breathe-a{0%,100%{opacity:1}50%{opacity:.28}}
@@ -833,34 +837,34 @@ html,body{
 :root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=87") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-dark.png?v=87") right 1px bottom 1px / 104px 66px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=88") right 1px bottom 1px / 104px 66px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-tile::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=87") left 1px top 7px / 78px 48px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 1px top 7px / 78px 48px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 1px top 7px / 78px 48px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-stat::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 22px) 9px no-repeat,
-  url("./ice-tl-dark.png?v=87") left 1px top 7px / 52px 34px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 1px top 7px / 52px 34px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 1px top 7px / 52px 34px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
 :root[data-theme=dark][data-winter=on] .study-questions li::after{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=87") left 1px top 7px / 92px 54px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 1px top 7px / 92px 54px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 1px top 7px / 92px 54px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-grade-visual::before{
  background:
-  url("./ice-tl-dark.png?v=87") left 0 top 0 / 146px 92px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 0 top 0 / 146px 92px no-repeat,
-  url("./ice-br-dark.png?v=87") right 0 bottom 0 / 104px 66px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=88") right 0 bottom 0 / 104px 66px no-repeat;
 }
 
 /* Light winter cards & borders — crisp glacial-blue snowdrifts & corner frost clearly visible on light glass. */
@@ -871,34 +875,34 @@ html,body{
 :root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=87") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-light.png?v=87") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-light.png?v=87") right 1px bottom 1px / 104px 66px no-repeat;
+  url("./ice-tl-light.png?v=88") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=88") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=88") right 1px bottom 1px / 104px 66px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-tile::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=87") left 1px top 7px / 78px 48px no-repeat,
-  url("./ice-tr-light.png?v=87") right 1px top 7px / 78px 48px no-repeat;
+  url("./ice-tl-light.png?v=88") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-light.png?v=88") right 1px top 7px / 78px 48px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-stat::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 20px) 10px no-repeat,
-  url("./ice-tl-light.png?v=87") left 1px top 7px / 52px 34px no-repeat,
-  url("./ice-tr-light.png?v=87") right 1px top 7px / 52px 34px no-repeat;
+  url("./ice-tl-light.png?v=88") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-light.png?v=88") right 1px top 7px / 52px 34px no-repeat;
 }
 :root[data-theme=light][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
 :root[data-theme=light][data-winter=on] .study-questions li::after{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=87") left 1px top 7px / 92px 54px no-repeat,
-  url("./ice-tr-light.png?v=87") right 1px top 7px / 92px 54px no-repeat;
+  url("./ice-tl-light.png?v=88") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-light.png?v=88") right 1px top 7px / 92px 54px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-grade-visual::before{
  background:
-  url("./ice-tl-light.png?v=87") left 0 top 0 / 146px 92px no-repeat,
-  url("./ice-tr-light.png?v=87") right 0 top 0 / 146px 92px no-repeat,
-  url("./ice-br-light.png?v=87") right 0 bottom 0 / 104px 66px no-repeat;
+  url("./ice-tl-light.png?v=88") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=88") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=88") right 0 bottom 0 / 104px 66px no-repeat;
 }
 
 /* Modal & popover shells carry crisp winter corner ice frames across EVERY window. */
@@ -908,13 +912,13 @@ html,body{
 }
 :root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
  background:
-  url("./ice-tl-dark.png?v=87") left 0 top 0 / 150px 94px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 0 top 0 / 150px 94px no-repeat;
+  url("./ice-tl-dark.png?v=88") left 0 top 0 / 150px 94px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 0 top 0 / 150px 94px no-repeat;
 }
 :root[data-theme=light][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
  background:
-  url("./ice-tl-light.png?v=87") left 0 top 0 / 150px 94px no-repeat,
-  url("./ice-tr-light.png?v=87") right 0 top 0 / 150px 94px no-repeat;
+  url("./ice-tl-light.png?v=88") left 0 top 0 / 150px 94px no-repeat,
+  url("./ice-tr-light.png?v=88") right 0 top 0 / 150px 94px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover){
  border-color:rgba(212,234,252,.26)!important;
@@ -924,14 +928,14 @@ html,body{
 }
 :root[data-theme=dark][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
  background:
-  url("./ice-tl-dark.png?v=87") left 0 top 0 / 130px 82px no-repeat,
-  url("./ice-tr-dark.png?v=87") right 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tl-dark.png?v=88") left 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tr-dark.png?v=88") right 0 top 0 / 130px 82px no-repeat,
   var(--glass-sheet)!important;
 }
 :root[data-theme=light][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
  background:
-  url("./ice-tl-light.png?v=87") left 0 top 0 / 130px 82px no-repeat,
-  url("./ice-tr-light.png?v=87") right 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tl-light.png?v=88") left 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tr-light.png?v=88") right 0 top 0 / 130px 82px no-repeat,
   var(--glass-sheet)!important;
 }
 
@@ -957,51 +961,61 @@ html,body{
 :root[data-theme] .cab-switch{
  position:relative;flex:none;box-sizing:border-box;width:58px;height:32px;min-height:32px;padding:0;
  border-radius:999px;border:1px solid var(--glass-line);
- background:var(--glass-tray);
- box-shadow:inset 0 1px 3px rgba(0,0,0,.32),inset 0 -1px 0 rgba(255,255,255,.06);
+ background:transparent;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.07);
  overflow:visible;isolation:isolate;touch-action:none;
  user-select:none;-webkit-user-select:none;
  transition:border-color .22s ease;
  transform:none!important;cursor:grab;
 }
 :root[data-theme=light] .cab-switch{
- background:var(--glass-tray);border-color:var(--glass-panel-line);
- box-shadow:inset 0 1px 3px rgba(24,22,20,.12),inset 0 -1px 0 rgba(255,255,255,.85);
+ background:transparent;border-color:rgba(24,22,32,.16);
+ box-shadow:inset 0 1px 3px rgba(24,22,20,.10),inset 0 -1px 0 rgba(255,255,255,.90);
 }
 :root[data-theme] .cab-switch[aria-pressed=true]{
- background:var(--glass-tray);
- border-color:rgba(138,224,186,.42);
+ background:transparent;
+ border-color:rgba(255,255,255,.36);
 }
 :root[data-theme=light] .cab-switch[aria-pressed=true]{
- background:var(--glass-tray);
- border-color:rgba(42,138,100,.42);
+ background:transparent;
+ border-color:rgba(24,22,32,.30);
 }
 :root[data-theme] .cab-switch::before{content:none!important;display:none!important}
 :root[data-theme] .cab-switch-fill{
- position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:0;
- background:radial-gradient(ellipse 90% 120% at 24% -25%,rgba(220,255,238,.28),transparent 72%),linear-gradient(155deg,rgba(104,218,168,.44) 0%,rgba(54,158,116,.34) 100%);
- box-shadow:inset 0 1px 0 rgba(210,255,234,.32),inset 0 -1px 1px rgba(14,48,34,.22);
+ position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+ background:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
  opacity:var(--switch-p,0);
- transition:opacity .24s var(--ui-ease);
+ transition:opacity .22s var(--ui-ease);
 }
 :root[data-theme=light] .cab-switch-fill{
- background:radial-gradient(ellipse 90% 120% at 24% -25%,rgba(255,255,255,.52),transparent 70%),linear-gradient(155deg,rgba(56,168,122,.56) 0%,rgba(34,132,94,.46) 100%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 1px rgba(18,74,50,.18);
+ background:linear-gradient(160deg,rgba(24,22,32,.09) 0%,rgba(24,22,32,.04) 100%);
+ box-shadow:inset 0 1px 2px rgba(24,22,20,.08);
 }
 :root[data-theme] .cab-switch-knob{
  position:absolute;top:3px;left:3px;z-index:1;pointer-events:none;
  width:30px;height:24px;border-radius:999px;
- background:radial-gradient(ellipse 96% 90% at 32% 14%,rgba(255,255,255,.94) 0%,rgba(244,243,240,.66) 56%,rgba(220,218,214,.42) 100%);
- border:1px solid rgba(255,255,255,.56);
- box-shadow:inset 0 1px 1px rgba(255,255,255,.88),inset 0 -1px 2px rgba(0,0,0,.18),0 3px 9px rgba(0,0,0,.38);
+ background:radial-gradient(ellipse 96% 90% at 32% 14%,rgba(255,255,255,.46) 0%,rgba(235,235,238,.22) 60%,rgba(210,210,216,.14) 100%);
+ border:1px solid rgba(255,255,255,.30);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.52),0 2px 7px rgba(0,0,0,.32);
  transform:translate3d(calc(var(--switch-p,0) * 20px),0,0) scale(1);
  transform-origin:center;
- transition:transform .28s var(--ui-spring),background .18s ease,border-color .18s ease,box-shadow .18s ease;
+ transition:transform .26s var(--ui-spring),background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+:root[data-theme] .cab-switch[aria-pressed=true] .cab-switch-knob{
+ background:radial-gradient(ellipse 96% 90% at 32% 14%,rgba(255,255,255,.94) 0%,rgba(246,245,242,.74) 58%,rgba(222,220,216,.54) 100%);
+ border-color:rgba(255,255,255,.68);
+ box-shadow:inset 0 1px 1px #ffffff,0 3px 9px rgba(0,0,0,.38);
 }
 :root[data-theme=light] .cab-switch-knob{
- background:radial-gradient(ellipse 96% 90% at 30% 14%,#ffffff 0%,rgba(250,249,246,.95) 62%,rgba(235,233,228,.90) 100%);
- border:1px solid rgba(24,22,20,.14);
- box-shadow:inset 0 1px 1px #ffffff,inset 0 -1px 1px rgba(24,22,20,.06),0 3px 8px rgba(24,22,20,.18);
+ background:radial-gradient(ellipse 96% 90% at 30% 14%,rgba(255,255,255,.92) 0%,rgba(242,240,237,.84) 65%,rgba(226,224,220,.78) 100%);
+ border:1px solid rgba(24,22,20,.15);
+ box-shadow:inset 0 1px 1px #ffffff,0 2px 6px rgba(24,22,20,.14);
+}
+:root[data-theme=light] .cab-switch[aria-pressed=true] .cab-switch-knob{
+ background:radial-gradient(ellipse 96% 90% at 30% 14%,#ffffff 0%,rgba(255,255,255,.98) 62%,rgba(242,240,236,.94) 100%);
+ border-color:rgba(24,22,20,.26);
+ box-shadow:inset 0 1px 1px #ffffff,0 3px 9px rgba(24,22,20,.20);
 }
 :root[data-theme] .cab-switch:is([data-pressing=true],[data-dragging=true]){cursor:grabbing}
 :root[data-theme] .cab-switch:is([data-pressing=true],[data-dragging=true]) .cab-switch-knob{
@@ -1025,8 +1039,8 @@ html,body{
 
 #snowCanvas{
  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;
- margin:0;padding:0;border:0;background:transparent;overflow:visible;
- pointer-events:none!important;z-index:2147483640;
+ margin:0;padding:0;border:0;background:transparent;overflow:hidden;contain:strict;
+ transform:translate3d(0,0,0);pointer-events:none!important;z-index:2147483640;
 }
 #snowCanvas::backdrop{display:none!important;background:transparent!important}
 #snowCanvas[hidden]{display:none!important}

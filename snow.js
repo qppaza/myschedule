@@ -22,7 +22,7 @@
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
 
-  let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0, garlandSeq = 0;
+  let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0, garlandSeq = 0, busyCount = 0, busyTimer = 0, needsPromote = true;
 
   function buildGarlandSvg(cls, w, h, arches, sag, bulbsPerArch = 5) {
     const id = 'wg' + (++garlandSeq);
@@ -88,23 +88,28 @@
     return document.documentElement.dataset.theme === 'light';
   }
 
-  function promoteTopLayer() {
+  function promoteTopLayer(force = false) {
     if (!supportsPopover) return;
     try {
       if (!enabled || document.hidden) {
         if (canvas.matches(':popover-open')) canvas.hidePopover();
+        needsPromote = true;
         return;
       }
-      if (canvas.matches(':popover-open')) canvas.hidePopover();
+      const alreadyOpen = canvas.matches(':popover-open');
+      if (alreadyOpen && !force && !needsPromote) return;
+      if (alreadyOpen) canvas.hidePopover();
       canvas.showPopover();
+      needsPromote = false;
     } catch {}
   }
 
-  function schedulePromote() {
+  function schedulePromote(force = false) {
+    if (force) needsPromote = true;
     if (!supportsPopover || !enabled || promoteRaf) return;
     promoteRaf = requestAnimationFrame(() => {
       promoteRaf = 0;
-      promoteTopLayer();
+      promoteTopLayer(false);
     });
   }
 
@@ -262,11 +267,11 @@
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = width < 700 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = width < 700 ? 40 : 64;
+    const count = width < 700 ? 34 : 58;
     if (flakes.length > count) flakes.length = count;
     while (flakes.length < count) flakes.push(makeFlake(true));
   }
@@ -276,9 +281,24 @@
     lastTime = 0;
   }
 
+  function setBusy(active) {
+    clearTimeout(busyTimer);
+    if (active) {
+      busyCount++;
+      stopLoop();
+      busyTimer = setTimeout(() => { busyCount = 0; syncPlayback(); }, 650);
+    } else {
+      busyCount = Math.max(0, busyCount - 1);
+      if (busyCount === 0 && enabled && !document.hidden && !frame) {
+        lastTime = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    }
+  }
+
   function tick(now) {
     frame = 0;
-    if (!enabled || document.hidden || !ctx) return;
+    if (!enabled || busyCount > 0 || document.hidden || !ctx) return;
     if (!lastTime) lastTime = now;
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
@@ -339,7 +359,7 @@
     if (!sprites.length) rebuildSprites();
     if (!width || !height) resize();
     promoteTopLayer();
-    if (!document.hidden && !frame) {
+    if (!document.hidden && busyCount === 0 && !frame) {
       lastTime = 0;
       frame = requestAnimationFrame(tick);
     }
@@ -359,14 +379,14 @@
     const dialogObserver = new MutationObserver(records => {
       if (!enabled) return;
       for (const rec of records) {
-        if (rec.target?.open) { schedulePromote(); return; }
+        if (rec.target?.open) { schedulePromote(true); return; }
       }
     });
     const observeDialog = node => {
       if (node?.nodeType === 1 && node.tagName === 'DIALOG') {
         decorateDialogGarland(node);
         dialogObserver.observe(node, { attributes: true, attributeFilter: ['open'] });
-        if (node.open) schedulePromote();
+        if (node.open) schedulePromote(true);
       }
     };
     document.querySelectorAll('body > dialog').forEach(observeDialog);
@@ -383,7 +403,7 @@
     const button = document.getElementById('snowToggle');
     button?.addEventListener('click', () => {
       window.AmiaHaptics?.pulse?.();
-      setEnabled(!enabled, true);
+      setEnabled(!enabled, false);
     });
     document.addEventListener('schedule-theme-change', () => {
       if (ctx) rebuildSprites();
@@ -402,8 +422,9 @@
     window.AmiaSnow = Object.freeze({
       get enabled() { return enabled; },
       set: value => setEnabled(value, false),
-      toggle: () => setEnabled(!enabled, true),
-      promote: promoteTopLayer,
+      toggle: () => setEnabled(!enabled, false),
+      promote: () => schedulePromote(false),
+      setBusy,
     });
     syncPlayback();
   }
