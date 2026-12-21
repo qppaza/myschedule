@@ -442,8 +442,13 @@ html,body{
  --glass-face:linear-gradient(160deg,rgba(255,255,255,.098) 0%,rgba(255,255,255,.038) 100%);
  --glass-line:rgba(255,255,255,.145);
  --glass-depth:inset 0 1px 0 rgba(255,255,255,.20),0 2px 8px rgba(0,0,0,.24);
- --glass-sheet:linear-gradient(160deg,rgba(22,22,24,.97) 0%,rgba(15,15,17,.98) 100%);
- --glass-sheet-solid:#141416;
+ --glass-sheet:radial-gradient(62% 48% at 14% 6%,rgba(186,146,102,.15) 0%,transparent 70%),radial-gradient(56% 44% at 88% 12%,rgba(154,162,172,.12) 0%,transparent 70%),radial-gradient(58% 48% at 78% 92%,rgba(134,86,68,.11) 0%,transparent 72%),linear-gradient(165deg,rgba(20,20,22,.97) 0%,rgba(12,12,14,.985) 100%);
+ --glass-steady-scrim:#121215f5;
+ --glass-sheet-solid:#131316;
+ --sheet-backdrop:rgba(5,5,7,.68);
+ --toast-fill:linear-gradient(140deg,rgba(28,28,31,.97),rgba(17,17,19,.98));
+ --sheet-separator:rgba(255,255,255,.10);
+ --sheet-scrollmark:rgba(210,206,198,.32);
  --glass-row:rgba(255,255,255,.045);
  --glass-tray:rgba(0,0,0,.32);
  --glass-lens-face:linear-gradient(160deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.075) 100%);
@@ -476,8 +481,13 @@ html,body{
  --glass-face:linear-gradient(160deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.68) 100%);
  --glass-line:rgba(24,22,32,.11);
  --glass-depth:inset 0 1px 0 rgba(255,255,255,.96),0 2px 7px rgba(24,20,34,.06);
- --glass-sheet:linear-gradient(160deg,rgba(255,255,255,.97) 0%,rgba(247,246,244,.97) 100%);
- --glass-sheet-solid:#f5f4f2;
+ --glass-sheet:radial-gradient(62% 48% at 14% 6%,rgba(228,196,156,.26) 0%,transparent 70%),radial-gradient(56% 44% at 88% 12%,rgba(176,198,224,.22) 0%,transparent 70%),radial-gradient(58% 48% at 78% 92%,rgba(158,204,186,.18) 0%,transparent 72%),linear-gradient(165deg,rgba(252,251,249,.97) 0%,rgba(244,243,240,.98) 100%);
+ --glass-steady-scrim:#f4f3f0f5;
+ --glass-sheet-solid:#f4f3f0;
+ --sheet-backdrop:rgba(26,24,22,.28);
+ --toast-fill:linear-gradient(140deg,rgba(255,255,255,.98),rgba(244,242,238,.98));
+ --sheet-separator:rgba(24,22,20,.10);
+ --sheet-scrollmark:rgba(92,88,82,.30);
  --glass-row:rgba(255,255,255,.60);
  --glass-tray:rgba(24,22,34,.065);
  --glass-lens-face:linear-gradient(160deg,rgba(255,255,255,.96) 0%,rgba(247,246,244,.86) 100%);
@@ -522,6 +532,9 @@ html,body{
   position:static;flex-direction:row;align-items:center;justify-content:flex-start;
   width:auto;gap:8px;padding:0;margin:0 0 14px;
  }
+ :root .intro .eyebrow{display:block;margin:0 0 6px;line-height:1.3}
+ :root .intro h1{margin:0 0 8px;line-height:1.08}
+ :root .intro p{margin:0}
 }
 @media(max-width:700px){
  :root .intro{position:relative}
@@ -534,13 +547,20 @@ html,body{
  }
  :root .intro .theme-settings :is(.snow-icon,.appearance-icon,.offline-icon svg){width:19px;height:19px}
  :root .intro .eyebrow{
-  display:flex;align-items:center;padding-right:98px;min-height:40px;line-height:1.3;
+  display:block;padding:5px 98px 0 0;margin:0 0 4px;min-height:0;line-height:1.3;
  }
- :root .intro h1{padding-right:96px}
+ :root .intro h1{margin:0 0 6px;padding-right:96px;line-height:1.08}
+ :root .intro #todayLine{margin:0;line-height:1.4}
 }
 
+/* v85: Tighter vertical rhythm inside #summaryCard so subject sits neatly closer to time. */
+:root #summary .summary-head{margin-bottom:8px}
+:root #summary .summary-with-clock .summary-start{line-height:1.02}
+:root #summary .summary-subject{margin:6px 0 8px;line-height:1.28}
+:root #summary .summary-with-clock .summary-subject{margin:5px 0 8px;line-height:1.28}
+
 /* Remove extra colored glow on primary CTA / active lenses inside cabinet & main UI. */
-:root[data-theme] :is(.lesson,.summary,.calendar,.study-library-entry,.cabinet-entry,.cab-card,.cab-tile,.cab-action,.install-prompt){
+:root[data-theme] :is(.lesson,.summary,.calendar,.study-library-entry,.cabinet-entry,.cab-card,.cab-tile,.cab-action,.cab-stat,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-subject-row,.study-topic-row,.study-questions li,.study-drive-link,.study-eumk-link,.install-prompt){
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 :root .lesson{content-visibility:auto;contain-intrinsic-size:auto 156px}
@@ -576,50 +596,155 @@ html,body{
 }
 :root[data-theme] .ambient[data-paused] :is(.ambient-flow,.ambient-veil){animation-play-state:paused!important}
 
-:root[data-theme=dark] :is(.cabinet-dialog,.cab-picker,.study-dialog,.install-dialog,.academy-dialog){background:var(--glass-sheet)!important}
-:root[data-theme=light] :is(.cabinet-dialog,.cab-picker,.study-dialog,.install-dialog,.academy-dialog){background:var(--glass-sheet)!important}
-/* v84: Antigravity-style sculpted top snowdrift ribbon + crystal-clear corner frost/scratches PNGs.
-   Zero muddy washes, zero runtime blur, .lesson::after left stripe untouched. */
+/* v85: Unified Smoked Obsidian / Warm Alabaster theme across ALL dialogs, popovers, backdrops, scrollbars & current card. */
+:root[data-theme] :is(.cabinet-dialog,.cab-picker,.cab-picker[data-cab-steady],.study-dialog,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover,#themeOptions,.study-subject-menu){
+ background:var(--glass-sheet)!important;
+ border-color:var(--glass-line)!important;
+ box-shadow:var(--glass-panel-depth),0 22px 64px rgba(0,0,0,.38)!important;
+}
+:root[data-theme=light] :is(.cabinet-dialog,.cab-picker,.cab-picker[data-cab-steady],.study-dialog,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover,#themeOptions,.study-subject-menu){
+ box-shadow:var(--glass-panel-depth),0 20px 56px rgba(24,22,20,.14)!important;
+}
+:root[data-theme] :is(.study-dialog,.cabinet-dialog,.cab-picker,.install-dialog,.academy-dialog)::backdrop{background:var(--sheet-backdrop)!important}
+:root[data-theme] #groupOverlay{background:var(--sheet-backdrop)!important}
+:root[data-theme] .study-body{scrollbar-color:var(--sheet-scrollmark) transparent!important}
+:root[data-theme=dark] .lesson.current{
+ background:linear-gradient(135deg,color-mix(in srgb,var(--category-ink,var(--live)) 14%,rgba(255,255,255,.06)) 0%,rgba(255,255,255,.03) 100%)!important;
+ border-color:color-mix(in srgb,var(--category-ink,var(--live)) 44%,rgba(255,255,255,.14))!important;
+}
+
+/* v85: Antigravity-style sculpted top snowdrift ribbon + crystal-clear corner frost/scratches PNGs across ALL windows & cards.
+   Zero muddy washes, zero runtime blur; .lesson::after left stripe & .study-questions li::before counter untouched. */
 :root[data-winter=on] .lesson{content-visibility:visible}
-:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+:root[data-winter=on] :is(.cab-list,.cab-grid,.study-subjects,.study-topic-list,.study-questions,.cab-attendance-roster){gap:12px}
+:root[data-winter=on] .cab-switch-row+.cab-switch-row{margin-top:2px}
+
+/* Full cards (::before overlay with top snow ribbon + 3 corner ice textures). */
+:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-tile,.cab-card,.cab-stat,.cab-error,.cab-audit-entry,.study-subject-row,.study-topic-row,.study-notice,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link){
  position:relative;
 }
-:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-tile,.cab-card,.cab-stat,.cab-error,.cab-audit-entry,.study-subject-row,.study-topic-row,.study-notice,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before{
  content:'';position:absolute;inset:-6px 0 0 0;pointer-events:none;z-index:2;
 }
-:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+/* Study question cards use ::before for numeric counters (01, 02...), so attach winter overlay to ::after. */
+:root[data-winter=on] .study-questions li{position:relative}
+:root[data-winter=on] .study-questions li::after{
+ content:'';position:absolute;inset:-6px 0 0 0;pointer-events:none;z-index:2;
+}
+/* Diary visual card has overflow:hidden, so keep ice textures strictly inside its rounded border. */
+:root[data-winter=on] .cab-grade-visual{position:relative}
+:root[data-winter=on] .cab-grade-visual::before{
+ content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+}
+
+/* Dark winter cards & borders */
+:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-tile,.cab-card,.cab-stat,.cab-error,.cab-audit-entry,.study-subject-row,.study-topic-row,.study-notice,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link,.study-questions li,.cab-grade-visual){
  border-color:rgba(212,234,252,.22)!important;
  box-shadow:inset 0 1px 0 rgba(236,248,255,.32),0 8px 22px rgba(0,0,0,.32)!important;
 }
-:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=84") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-dark.png?v=84") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-dark.png?v=84") right 1px bottom 1px / 104px 66px no-repeat;
+  url("./ice-tl-dark.png?v=85") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=85") right 1px bottom 1px / 104px 66px no-repeat;
 }
-:root[data-theme=dark][data-winter=on] :is(.install-prompt,.study-library-entry,.cabinet-entry)::before{
+:root[data-theme=dark][data-winter=on] .cab-tile::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=84") left 1px top 7px / 104px 60px no-repeat,
-  url("./ice-tr-dark.png?v=84") right 1px top 7px / 104px 60px no-repeat;
+  url("./ice-tl-dark.png?v=85") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 1px top 7px / 78px 48px no-repeat;
 }
-:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+:root[data-theme=dark][data-winter=on] .cab-stat::before{
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 22px) 9px no-repeat,
+  url("./ice-tl-dark.png?v=85") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 1px top 7px / 52px 34px no-repeat;
+}
+:root[data-theme=dark][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
+:root[data-theme=dark][data-winter=on] .study-questions li::after{
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
+  url("./ice-tl-dark.png?v=85") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 1px top 7px / 92px 54px no-repeat;
+}
+:root[data-theme=dark][data-winter=on] .cab-grade-visual::before{
+ background:
+  url("./ice-tl-dark.png?v=85") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=85") right 0 bottom 0 / 104px 66px no-repeat;
+}
+
+/* Light winter cards & borders */
+:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-tile,.cab-card,.cab-stat,.cab-error,.cab-audit-entry,.study-subject-row,.study-topic-row,.study-notice,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link,.study-questions li,.cab-grade-visual){
  border-color:rgba(114,160,204,.34)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 5px 16px rgba(48,84,122,.08)!important;
 }
-:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23eaf4fe'/%3E%3Cstop offset='100%25' stop-color='%23c4dcf2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.9C14 5.5 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.9L400 9.2C386 7.5 374 7.1 356 7.2C332 7.3 312 7.5 286 7.3C260 7.1 236 7.4 210 7.3C182 7.1 156 7.4 130 7.2C102 7.0 76 7.4 50 7.2C28 7.1 12 7.7 0 9.2Z' fill='url(%23s)' stroke='%238cb5dd' stroke-opacity='.58' stroke-width='.6'/%3E%3Cpath d='M2 8.8Q200 7.1 398 8.9' stroke='%2344709e' stroke-opacity='.30' stroke-width='.9' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-light.png?v=84") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-light.png?v=84") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-light.png?v=84") right 1px bottom 1px / 104px 66px no-repeat;
+  url("./ice-tl-light.png?v=85") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=85") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=85") right 1px bottom 1px / 104px 66px no-repeat;
 }
-:root[data-theme=light][data-winter=on] :is(.install-prompt,.study-library-entry,.cabinet-entry)::before{
+:root[data-theme=light][data-winter=on] .cab-tile::before{
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23eaf4fe'/%3E%3Cstop offset='100%25' stop-color='%23c4dcf2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.9C14 5.5 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.9L400 9.2C386 7.5 374 7.1 356 7.2C332 7.3 312 7.5 286 7.3C260 7.1 236 7.4 210 7.3C182 7.1 156 7.4 130 7.2C102 7.0 76 7.4 50 7.2C28 7.1 12 7.7 0 9.2Z' fill='url(%23s)' stroke='%238cb5dd' stroke-opacity='.58' stroke-width='.6'/%3E%3Cpath d='M2 8.8Q200 7.1 398 8.9' stroke='%2344709e' stroke-opacity='.30' stroke-width='.9' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-light.png?v=84") left 1px top 7px / 104px 60px no-repeat,
-  url("./ice-tr-light.png?v=84") right 1px top 7px / 104px 60px no-repeat;
+  url("./ice-tl-light.png?v=85") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-light.png?v=85") right 1px top 7px / 78px 48px no-repeat;
+}
+:root[data-theme=light][data-winter=on] .cab-stat::before{
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23eaf4fe'/%3E%3Cstop offset='100%25' stop-color='%23c4dcf2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.9C14 5.5 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.9L400 9.2C386 7.5 374 7.1 356 7.2C332 7.3 312 7.5 286 7.3C260 7.1 236 7.4 210 7.3C182 7.1 156 7.4 130 7.2C102 7.0 76 7.4 50 7.2C28 7.1 12 7.7 0 9.2Z' fill='url(%23s)' stroke='%238cb5dd' stroke-opacity='.58' stroke-width='.6'/%3E%3Cpath d='M2 8.8Q200 7.1 398 8.9' stroke='%2344709e' stroke-opacity='.30' stroke-width='.9' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 22px) 9px no-repeat,
+  url("./ice-tl-light.png?v=85") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-light.png?v=85") right 1px top 7px / 52px 34px no-repeat;
+}
+:root[data-theme=light][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
+:root[data-theme=light][data-winter=on] .study-questions li::after{
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='65%25' stop-color='%23eaf4fe'/%3E%3Cstop offset='100%25' stop-color='%23c4dcf2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.9C14 5.5 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.9L400 9.2C386 7.5 374 7.1 356 7.2C332 7.3 312 7.5 286 7.3C260 7.1 236 7.4 210 7.3C182 7.1 156 7.4 130 7.2C102 7.0 76 7.4 50 7.2C28 7.1 12 7.7 0 9.2Z' fill='url(%23s)' stroke='%238cb5dd' stroke-opacity='.58' stroke-width='.6'/%3E%3Cpath d='M2 8.8Q200 7.1 398 8.9' stroke='%2344709e' stroke-opacity='.30' stroke-width='.9' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
+  url("./ice-tl-light.png?v=85") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-light.png?v=85") right 1px top 7px / 92px 54px no-repeat;
+}
+:root[data-theme=light][data-winter=on] .cab-grade-visual::before{
+ background:
+  url("./ice-tl-light.png?v=85") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=85") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=85") right 0 bottom 0 / 104px 66px no-repeat;
+}
+
+/* Modal & popover shells carry crisp winter corner ice frames across EVERY window. */
+:root[data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker)){position:relative}
+:root[data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
+ content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+}
+:root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
+ background:
+  url("./ice-tl-dark.png?v=85") left 0 top 0 / 150px 94px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 0 top 0 / 150px 94px no-repeat;
+}
+:root[data-theme=light][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
+ background:
+  url("./ice-tl-light.png?v=85") left 0 top 0 / 150px 94px no-repeat,
+  url("./ice-tr-light.png?v=85") right 0 top 0 / 150px 94px no-repeat;
+}
+:root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover){
+ border-color:rgba(212,234,252,.26)!important;
+}
+:root[data-theme=light][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover){
+ border-color:rgba(114,160,204,.38)!important;
+}
+:root[data-theme=dark][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
+ background:
+  url("./ice-tl-dark.png?v=85") left 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tr-dark.png?v=85") right 0 top 0 / 130px 82px no-repeat,
+  var(--glass-sheet)!important;
+}
+:root[data-theme=light][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
+ background:
+  url("./ice-tl-light.png?v=85") left 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tr-light.png?v=85") right 0 top 0 / 130px 82px no-repeat,
+  var(--glass-sheet)!important;
 }
 
 /* Clean logout placement in Cabinet Home & unified iOS 27 notification switches. */
@@ -676,8 +801,11 @@ html,body{
 }
 
 #snowCanvas{
- position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
+ position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;background:transparent;overflow:visible;
+ pointer-events:none!important;z-index:2147483640;
 }
+#snowCanvas::backdrop{display:none!important;background:transparent!important}
 #snowCanvas[hidden]{display:none!important}
 
 @media(prefers-reduced-motion:reduce){
