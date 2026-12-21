@@ -24,30 +24,15 @@
     inset 0 0 0 1px var(--sheet-reflection), 0 18px 52px var(--sheet-depth);
 }
 
-/* Sample the background once per open layer. Blur behind a native dialog
-   belongs to ::backdrop, so the glass never reveals a second line of text. */
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog):not([data-cab-steady])::backdrop,
-  :root[data-theme] #groupOverlay.group-overlay {
-    backdrop-filter:blur(6px);
-    -webkit-backdrop-filter:blur(6px);
-  }
-  :root[data-theme] :is(#datePopover.date-popover,#themeOptions,.study-subject-menu) {
-    backdrop-filter:none!important;
-    -webkit-backdrop-filter:none!important;
-  }
+/* Keep backdrops crisp and GPU-light without live full-screen Gaussian readbacks. */
+:root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
+:root[data-theme] #groupOverlay.group-overlay {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }
-@media(max-width:700px) {
-  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
-  :root[data-theme] #groupOverlay.group-overlay {
-    backdrop-filter:none!important;
-    -webkit-backdrop-filter:none!important;
-    background:rgba(10,10,14,.56);
-  }
-  :root[data-theme=light] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
-  :root[data-theme=light] #groupOverlay.group-overlay {
-    background:rgba(24,22,34,.30);
-  }
+:root[data-theme] :is(#datePopover.date-popover,#themeOptions,.study-subject-menu) {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog,#datePopover.date-popover,#groupOverlay #groupDialog,#themeOptions,.study-subject-menu) {
@@ -100,13 +85,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :root :is(#datePopover.date-popover,#themeOptions,.study-subject-menu):not([hidden]) {
-    animation: glass-menu-reveal 245ms both;
+    animation: glass-menu-reveal 205ms cubic-bezier(.22,1,.36,1) both;
   }
 
   @keyframes glass-menu-reveal {
-    0% { opacity: 0; transform: translateY(-5px) scale(.968); animation-timing-function: cubic-bezier(.2,.78,.24,1); }
-    74% { opacity: 1; transform: translateY(0) scale(1.004); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: none; }
+    0% { opacity: 0; transform: translate3d(0,-6px,0) scale(.972); }
+    100% { opacity: 1; transform: translate3d(0,0,0) scale(1); }
   }
 }
 

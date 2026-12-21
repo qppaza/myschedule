@@ -22,7 +22,67 @@
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
 
-  let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0;
+  let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0, garlandSeq = 0;
+
+  function buildGarlandSvg(cls, w, h, arches, sag, bulbsPerArch = 5) {
+    const id = 'wg' + (++garlandSeq);
+    const span = w / arches;
+    let d = 'M0 2';
+    for (let k = 0; k < arches; k++) {
+      const cx = +(k * span + span / 2).toFixed(1);
+      const ex = +((k + 1) * span).toFixed(1);
+      d += ` Q${cx} ${2 + sag} ${ex} 2`;
+    }
+    const ts = bulbsPerArch === 4 ? [0.18, 0.39, 0.61, 0.82] : [0.16, 0.33, 0.5, 0.67, 0.84];
+    let groupA = '', groupB = '', idx = 0;
+    for (let k = 0; k < arches; k++) {
+      const x0 = k * span;
+      for (const t of ts) {
+        const x = +(x0 + span * t).toFixed(1);
+        const wy = +(2 + 2 * sag * t * (1 - t)).toFixed(1);
+        const cy = +(wy + 3.2).toFixed(1);
+        const bulb = `<rect class="g-cap" x="${+(x - 0.9).toFixed(1)}" y="${+(wy - 0.2).toFixed(1)}" width="1.8" height="2.3" rx="0.6"/>` +
+          `<circle class="g-halo" cx="${x}" cy="${cy}" r="9.5" fill="url(#${id}H)"/>` +
+          `<circle class="g-bulb" cx="${x}" cy="${cy}" r="2.35" fill="url(#${id}B)"/>` +
+          `<circle class="g-core" cx="${x}" cy="${+(cy - 0.35).toFixed(1)}" r="0.85"/>`;
+        if (idx++ % 2 === 0) groupA += bulb; else groupB += bulb;
+      }
+    }
+    return `<svg class="winter-garland-svg ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">` +
+      `<defs><radialGradient id="${id}H"><stop offset="0%" stop-color="var(--garland-glow)" stop-opacity="0.78"/><stop offset="46%" stop-color="var(--garland-glow)" stop-opacity="0.24"/><stop offset="100%" stop-color="var(--garland-glow)" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="${id}B" cx="42%" cy="35%" r="65%"><stop offset="0%" stop-color="var(--garland-core)"/><stop offset="56%" stop-color="var(--garland-bulb)"/><stop offset="100%" stop-color="var(--garland-rim)"/></radialGradient></defs>` +
+      `<path class="g-wire" d="${d}" fill="none"/><g class="g-a">${groupA}</g><g class="g-b">${groupB}</g></svg>`;
+  }
+
+  function mountGarlands() {
+    const header = document.querySelector('.shell > header');
+    if (header && !header.querySelector('.winter-garland')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'winter-garland';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.innerHTML = buildGarlandSvg('garland-desktop', 1120, 32, 4, 21, 5) +
+        buildGarlandSvg('garland-mobile', 390, 29, 2, 18, 5);
+      header.appendChild(wrap);
+    }
+    const footer = document.querySelector('.shell footer');
+    if (footer && !footer.querySelector('.winter-garland-foot')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'winter-garland-foot';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.innerHTML = buildGarlandSvg('garland-footer', 760, 26, 3, 15, 4);
+      footer.prepend(wrap);
+    }
+  }
+
+  function decorateDialogGarland(dialog) {
+    const top = dialog?.querySelector?.('.study-dialog-top');
+    if (!top || top.querySelector('.winter-garland-modal')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'winter-garland-modal';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = buildGarlandSvg('garland-modal', 480, 26, 2, 14, 4);
+    top.appendChild(wrap);
+  }
 
   function themeIsLight() {
     return document.documentElement.dataset.theme === 'light';
@@ -55,9 +115,9 @@
     const mid = size / 2;
     const grad = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
     if (light) {
-      grad.addColorStop(0, 'rgba(255,255,255,0.96)');
-      grad.addColorStop(0.55, 'rgba(176,204,232,0.52)');
-      grad.addColorStop(1, 'rgba(176,204,232,0)');
+      grad.addColorStop(0, 'rgba(72,126,184,0.92)');
+      grad.addColorStop(0.52, 'rgba(110,160,212,0.54)');
+      grad.addColorStop(1, 'rgba(130,178,224,0)');
     } else {
       grad.addColorStop(0, 'rgba(255,255,255,0.94)');
       grad.addColorStop(0.5, 'rgba(232,244,255,0.42)');
@@ -74,19 +134,14 @@
     const g = c.getContext('2d');
     const mid = size / 2;
     if (light) {
-      const r = size * 0.28;
-      g.save();
-      g.shadowColor = 'rgba(72,112,154,0.38)';
-      g.shadowBlur = Math.max(2, size * 0.16);
-      const grad = g.createRadialGradient(mid - r * 0.18, mid - r * 0.18, r * 0.08, mid, mid, r);
+      const grad = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
       grad.addColorStop(0, 'rgba(255,255,255,0.98)');
-      grad.addColorStop(0.65, 'rgba(244,249,255,0.92)');
-      grad.addColorStop(1, 'rgba(221,235,248,0.82)');
+      grad.addColorStop(0.32, 'rgba(186,216,244,0.90)');
+      grad.addColorStop(0.64, 'rgba(104,154,206,0.58)');
+      grad.addColorStop(0.86, 'rgba(116,164,212,0.16)');
+      grad.addColorStop(1, 'rgba(116,164,212,0)');
       g.fillStyle = grad;
-      g.beginPath();
-      g.arc(mid, mid, r, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
+      g.fillRect(0, 0, size, size);
     } else {
       const grad = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
       grad.addColorStop(0, 'rgba(255,255,255,0.95)');
@@ -106,8 +161,12 @@
     const mid = size / 2, arm = size * 0.42;
     g.translate(mid, mid);
     g.lineCap = 'round';
-    g.lineWidth = Math.max(0.75, size * 0.038);
-    g.strokeStyle = light ? 'rgba(96,138,182,0.68)' : 'rgba(242,250,255,0.88)';
+    if (light) {
+      g.shadowColor = 'rgba(255,255,255,0.85)';
+      g.shadowBlur = 1.5;
+    }
+    g.lineWidth = Math.max(light ? 1.05 : 0.75, size * (light ? 0.048 : 0.038));
+    g.strokeStyle = light ? 'rgba(46,102,162,0.88)' : 'rgba(242,250,255,0.88)';
     for (let i = 0; i < 6; i++) {
       g.beginPath();
       g.moveTo(0, 0);
@@ -121,11 +180,12 @@
       g.stroke();
       g.rotate(Math.PI / 3);
     }
-    const core = g.createRadialGradient(0, 0, 0, 0, 0, size * 0.16);
+    g.shadowBlur = 0;
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, size * 0.17);
     if (light) {
-      core.addColorStop(0, 'rgba(255,255,255,0.95)');
-      core.addColorStop(0.55, 'rgba(232,243,254,0.65)');
-      core.addColorStop(1, 'rgba(232,243,254,0)');
+      core.addColorStop(0, 'rgba(255,255,255,0.96)');
+      core.addColorStop(0.55, 'rgba(130,178,226,0.72)');
+      core.addColorStop(1, 'rgba(130,178,226,0)');
     } else {
       core.addColorStop(0, 'rgba(255,255,255,0.96)');
       core.addColorStop(0.55, 'rgba(230,244,255,0.38)');
@@ -133,7 +193,7 @@
     }
     g.fillStyle = core;
     g.beginPath();
-    g.arc(0, 0, size * 0.16, 0, Math.PI * 2);
+    g.arc(0, 0, size * 0.17, 0, Math.PI * 2);
     g.fill();
     return c;
   }
@@ -202,11 +262,11 @@
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = width < 700 ? 44 : 72;
+    const count = width < 700 ? 40 : 64;
     if (flakes.length > count) flakes.length = count;
     while (flakes.length < count) flakes.push(makeFlake(true));
   }
@@ -225,6 +285,7 @@
     elapsed += dt;
 
     const breeze = Math.sin(elapsed * 0.24) * 11 + Math.cos(elapsed * 0.11) * 5;
+    const lightBoost = themeIsLight() ? 1.32 : 1;
     ctx.clearRect(0, 0, width, height);
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
@@ -239,7 +300,7 @@
       else if (f.x > width + f.size + 4) f.x = -f.size - 4;
 
       const sprite = sprites[f.spriteIndex];
-      ctx.globalAlpha = f.alpha * (0.86 + 0.14 * Math.sin(f.phase * 1.4));
+      ctx.globalAlpha = Math.min(1, f.alpha * lightBoost * (0.86 + 0.14 * Math.sin(f.phase * 1.4)));
       if (f.spin) {
         f.angle += f.spin * dt;
         ctx.save();
@@ -248,7 +309,7 @@
         ctx.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
         ctx.restore();
       } else {
-        ctx.drawImage(sprite, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size);
+        ctx.drawImage(sprite, (f.x - f.size * 0.5) | 0, (f.y - f.size * 0.5) | 0, f.size, f.size);
       }
     }
     ctx.globalAlpha = 1;
@@ -260,7 +321,7 @@
     const button = document.getElementById('snowToggle');
     if (button) {
       button.setAttribute('aria-pressed', String(enabled));
-      button.title = enabled ? 'Выключить снег и иней' : 'Включить снег и иней';
+      button.title = enabled ? 'Выключить новогодний режим' : 'Включить новогодний режим';
     }
   }
 
@@ -289,35 +350,41 @@
     writeSaved(enabled ? 'on' : 'off');
     syncPlayback();
     if (notify) {
-      window.GlassUI?.toast?.(enabled ? 'Снег и иней включены' : 'Снег и иней выключены', { duration: 1800 });
+      window.GlassUI?.toast?.(enabled ? 'Новогодний режим включён' : 'Новогодний режим выключен', { duration: 1800 });
     }
   }
 
   function watchDialogs() {
     if (!supportsPopover || !window.MutationObserver) return;
-    const observer = new MutationObserver(records => {
+    const dialogObserver = new MutationObserver(records => {
       if (!enabled) return;
       for (const rec of records) {
-        if (rec.type === 'attributes' && rec.target?.tagName === 'DIALOG' && rec.target.open) {
-          schedulePromote();
-          return;
-        }
-        if (rec.type === 'childList') {
-          for (const node of rec.addedNodes) {
-            if (node.nodeType === 1 && node.tagName === 'DIALOG' && node.open) {
-              schedulePromote();
-              return;
-            }
-          }
-        }
+        if (rec.target?.open) { schedulePromote(); return; }
       }
     });
-    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open'], childList: true });
+    const observeDialog = node => {
+      if (node?.nodeType === 1 && node.tagName === 'DIALOG') {
+        decorateDialogGarland(node);
+        dialogObserver.observe(node, { attributes: true, attributeFilter: ['open'] });
+        if (node.open) schedulePromote();
+      }
+    };
+    document.querySelectorAll('body > dialog').forEach(observeDialog);
+    const bodyObserver = new MutationObserver(records => {
+      for (const rec of records) {
+        for (const node of rec.addedNodes) observeDialog(node);
+      }
+    });
+    bodyObserver.observe(document.body, { childList: true });
   }
 
   function init() {
+    mountGarlands();
     const button = document.getElementById('snowToggle');
-    button?.addEventListener('click', () => setEnabled(!enabled, true));
+    button?.addEventListener('click', () => {
+      window.AmiaHaptics?.pulse?.();
+      setEnabled(!enabled, true);
+    });
     document.addEventListener('schedule-theme-change', () => {
       if (ctx) rebuildSprites();
     });

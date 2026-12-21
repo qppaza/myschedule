@@ -1,10 +1,10 @@
 'use strict';
 // Change VERSION when publishing a new offline bundle.
-const VERSION = 'myschedule-offline-v85';
+const VERSION = 'myschedule-offline-v87';
 const BASE = self.registration.scope;
 const CACHE = VERSION + ':' + BASE;
 const INDEX = new URL('index.html', BASE).href;
-const REQUIRED = ['ui.js?v=85','lesson-card.js?v=85','lens.js?v=85','polish.css?v=85','glass-motion.css?v=85','curriculum.js?v=85','study.js?v=85','study.css?v=85','install.js?v=85','install.css?v=85','cabinet.js?v=85','cabinet.css?v=85','details.css?v=85','grade-visual.js?v=85','snow.js?v=85','ice-tl-dark.png?v=85','ice-tr-dark.png?v=85','ice-br-dark.png?v=85','ice-tl-light.png?v=85','ice-tr-light.png?v=85','ice-br-light.png?v=85'].map(path => new URL(path, BASE).href);
+const REQUIRED = ['ui.js?v=87','lesson-card.js?v=87','lens.js?v=87','polish.css?v=87','glass-motion.css?v=87','curriculum.js?v=87','study.js?v=87','study.css?v=87','install.js?v=87','install.css?v=87','cabinet.js?v=87','cabinet.css?v=87','details.css?v=87','grade-visual.js?v=87','snow.js?v=87','ice-tl-dark.png?v=87','ice-tr-dark.png?v=87','ice-br-dark.png?v=87','ice-tl-light.png?v=87','ice-tr-light.png?v=87','ice-br-light.png?v=87'].map(path => new URL(path, BASE).href);
 const ASSETS = [...REQUIRED, ...['icon-light.png?v=23', 'manifest-light.webmanifest?v=30', 'manifest.webmanifest?v=30', 'icon-192.png?v=7', 'icon-512.png?v=7', 'apple-touch-icon.png?v=7'].map(path => new URL(path, BASE).href)];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -64,7 +64,7 @@ self.addEventListener('fetch', event => {
         try {
           const copy = response.clone();
           const html = await copy.text();
-          if (html.includes('cabinet.js?v=85')) await cache.put(INDEX, response.clone());
+          if (html.includes('cabinet.js?v=87')) await cache.put(INDEX, response.clone());
         } catch (_) {}
         return response;
       } finally { clearTimeout(timer); }

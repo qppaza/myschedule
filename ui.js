@@ -3,9 +3,94 @@
   'use strict';
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const mobile = () => window.matchMedia?.('(max-width: 700px)').matches;
-  const jobs = new WeakMap(), sheets = new WeakMap(), rails = new Map();
+  const jobs = new WeakMap(), viewJobs = new WeakMap(), sheets = new WeakMap(), rails = new Map();
   const now = () => window.performance?.now() ?? Date.now();
   const byId = id => document.getElementById(id);
+
+  // Toggleable tactile haptic feedback (Android navigator.vibrate + iOS Safari Taptic switch fallback).
+  const HAPTIC_KEY = 'sched_haptics';
+  const readHapticPref = () => { try { return localStorage.getItem(HAPTIC_KEY); } catch { return null; } };
+  const writeHapticPref = value => { try { localStorage.setItem(HAPTIC_KEY, value); } catch {} };
+  let hapticsEnabled = readHapticPref() !== 'off';
+  let lastHapticAt = 0;
+  let iosHapticLabel = null;
+  const isTouchDevice = () => window.matchMedia?.('(any-pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+  const HAPTIC_PATTERNS = Object.freeze({
+    tick: 6,
+    tap: 10,
+    toggle: [10, 22, 12],
+    success: [10, 32, 16],
+    error: [22, 28, 22],
+  });
+  function fireIosTaptic() {
+    if (!document.body || !isTouchDevice()) return false;
+    try {
+      if (!iosHapticLabel || !iosHapticLabel.isConnected) {
+        const label = document.createElement('label');
+        label.setAttribute('aria-hidden', 'true');
+        label.style.cssText = 'position:fixed;top:-999px;left:-999px;width:1px;height:1px;opacity:.001;pointer-events:none;overflow:hidden';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('switch', '');
+        input.tabIndex = -1;
+        input.setAttribute('aria-hidden', 'true');
+        label.appendChild(input);
+        label.addEventListener('click', event => event.stopPropagation());
+        document.body.appendChild(label);
+        iosHapticLabel = label;
+      }
+      iosHapticLabel.click();
+      return true;
+    } catch { return false; }
+  }
+  function triggerHaptic(kind = 'tap', force = false) {
+    if (!hapticsEnabled) return false;
+    const t = now();
+    if (!force) {
+      if (kind === 'tick' && t - lastHapticAt < 28) return false;
+      if (t - lastHapticAt < 18) return false;
+    }
+    lastHapticAt = t;
+    const pattern = HAPTIC_PATTERNS[kind] ?? HAPTIC_PATTERNS.tap;
+    const activeGesture = !navigator.userActivation || navigator.userActivation.hasBeenActive || navigator.userActivation.isActive;
+    if (!activeGesture) return false;
+    try {
+      if (typeof navigator.vibrate === 'function') {
+        const ok = navigator.vibrate(pattern);
+        if (ok !== false) return true;
+      }
+    } catch {}
+    return fireIosTaptic();
+  }
+  function syncHapticUI() {
+    document.documentElement.dataset.haptics = hapticsEnabled ? 'on' : 'off';
+    const button = byId('hapticToggle');
+    if (button) {
+      button.setAttribute('aria-pressed', String(hapticsEnabled));
+      button.title = hapticsEnabled ? 'Выключить виброотклик' : 'Включить виброотклик';
+      button.setAttribute('aria-label', hapticsEnabled ? 'Виброотклик включён. Нажмите, чтобы выключить' : 'Виброотклик выключен. Нажмите, чтобы включить');
+    }
+  }
+  function setHapticsEnabled(next, notify = false) {
+    hapticsEnabled = !!next;
+    writeHapticPref(hapticsEnabled ? 'on' : 'off');
+    syncHapticUI();
+    if (hapticsEnabled) triggerHaptic('toggle', true);
+    if (notify) toast(hapticsEnabled ? 'Виброотклик включён' : 'Виброотклик выключен', { duration: 1700 });
+  }
+  const hapticsApi = Object.freeze({
+    get enabled() { return hapticsEnabled; },
+    set: value => setHapticsEnabled(value, false),
+    toggle: () => setHapticsEnabled(!hapticsEnabled, true),
+    trigger: triggerHaptic,
+    tick: () => triggerHaptic('tick'),
+    tap: () => triggerHaptic('tap'),
+    pulse: () => triggerHaptic('toggle'),
+    success: () => triggerHaptic('success'),
+    error: () => triggerHaptic('error'),
+  });
+  window.AmiaHaptics = hapticsApi;
+  document.documentElement.dataset.haptics = hapticsEnabled ? 'on' : 'off';
   const historyKey = '__amiaPanelV35', historyOwner = Date.now().toString(36) + Math.random().toString(36).slice(2);
   const panelStack = [], closedPanelTokens = new Set();
   let historySerial = 0, pendingHistoryCleanup = false, historyCleanupTimer = 0;
@@ -150,9 +235,11 @@
     panel.removeAttribute('data-sheet-dragging');
     panel.removeAttribute('data-sheet-closing');
   }
-  const rest = 'translateY(0) scale(1)';
-  function settleSheet(panel, frames, duration) {
-    const animation = panel.animate(frames, { duration, fill: 'both' });
+  const rest = 'translate3d(0,0,0) scale(1)';
+  const easeOut = 'cubic-bezier(.22,1,.36,1)';
+  const easeIn = 'cubic-bezier(.4,0,.7,1)';
+  function settleSheet(panel, frames, duration, easing = easeOut) {
+    const animation = panel.animate(frames, { duration, easing, fill: 'both' });
     const job = { animation };
     jobs.set(panel, job);
     animation.finished?.then(() => {
@@ -160,20 +247,50 @@
       clearSheetStyle(panel); jobs.delete(panel); animation.cancel();
     }, () => {});
   }
+  function animateView(element, direction = 0) {
+    if (!element || reduced() || typeof element.animate !== 'function') return;
+    viewJobs.get(element)?.cancel();
+    const dx = direction > 0 ? 14 : direction < 0 ? -14 : 0;
+    const dy = direction === 0 ? 6 : 0;
+    const animation = element.animate([
+      { opacity: direction === 0 ? .28 : 0, transform: `translate3d(${dx}px,${dy}px,0)` },
+      { opacity: 1, transform: 'translate3d(0,0,0)' }
+    ], { duration: direction === 0 ? 200 : 230, easing: easeOut });
+    viewJobs.set(element, animation);
+    animation.finished?.then(() => { if (viewJobs.get(element) === animation) viewJobs.delete(element); }, () => {});
+  }
+  function closePopover(popover, finalize) {
+    if (!popover || popover.hidden) { finalize?.(); return; }
+    if (reduced() || typeof popover.animate !== 'function') { finalize?.(); return; }
+    cancelJob(popover);
+    let done = false, job;
+    const finish = () => {
+      if (done || jobs.get(popover) !== job) return;
+      done = true; clearTimeout(job?.timer); jobs.delete(popover);
+      finalize?.(); job?.animation?.cancel();
+    };
+    const animation = popover.animate([
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      { opacity: 0, transform: 'translate3d(0,-5px,0) scale(.975)' }
+    ], { duration: 140, easing: easeIn, fill: 'both' });
+    job = { animation, timer: setTimeout(finish, 180) };
+    jobs.set(popover, job);
+    animation.finished?.then(finish, finish);
+  }
   function openSheet(panel) {
     if (!panel) return;
     cancelJob(panel); clearSheetStyle(panel);
+    window.AmiaSnow?.promote?.();
     if (reduced() || typeof panel.animate !== 'function') return;
     const bottomSheet = mobile();
-    if(panel.hasAttribute('data-cab-steady')){
-      settleSheet(panel,[{transform:bottomSheet?'translateY(12px)':'translateY(5px)',easing:'ease-out'},{transform:rest}],165);
+    if (panel.hasAttribute('data-cab-steady')) {
+      settleSheet(panel, [{ opacity: .4, transform: bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)' }, { opacity: 1, transform: rest }], 175);
       return;
     }
     settleSheet(panel, [
-      { opacity: 0, transform: bottomSheet ? 'translateY(36px) scale(.99)' : 'translateY(12px) scale(.98)', easing: 'cubic-bezier(.19,.82,.23,1)' },
-      { opacity: 1, transform: bottomSheet ? 'translateY(-3px) scale(1)' : 'translateY(-2px) scale(1.004)', offset: .72, easing: 'ease-out' },
+      { opacity: 0, transform: bottomSheet ? 'translate3d(0,28px,0) scale(.988)' : 'translate3d(0,12px,0) scale(.975)' },
       { opacity: 1, transform: rest }
-    ], bottomSheet ? 360 : 285);
+    ], bottomSheet ? 300 : 250);
   }
   function closeSheet(panel, finalize) {
     if (!panel || panel.hasAttribute('data-sheet-closing')) return;
@@ -184,11 +301,10 @@
     const from = pose.transform === 'none' ? rest : pose.transform;
     const opacity = pose.opacity;
     const bottomSheet = mobile();
-    const distance = bottomSheet ? window.innerHeight - panel.getBoundingClientRect().top + 20 : 12;
+    const distance = bottomSheet ? Math.max(window.innerHeight - panel.getBoundingClientRect().top + 16, panel.offsetHeight) : 10;
     cancelJob(panel);
     panel.setAttribute('data-sheet-closing', '');
-    const target = bottomSheet ? Math.max(distance, panel.offsetHeight) : distance;
-    const duration = panel.hasAttribute('data-cab-steady') ? 130 : bottomSheet ? 270 : 175;
+    const duration = panel.hasAttribute('data-cab-steady') ? 130 : bottomSheet ? 225 : 165;
     let done = false, job;
     const finish = () => {
       if (done || jobs.get(panel) !== job) return; done = true;
@@ -199,9 +315,9 @@
     };
     const animation = panel.animate([
       { opacity, transform: from },
-      { opacity: 0, transform: `translateY(${target}px) scale(${bottomSheet ? .995 : .98})` }
-    ], { duration, easing: 'cubic-bezier(.35,0,.78,.46)', fill: 'both' });
-    job = { animation, timer: setTimeout(finish, duration + 70) };
+      { opacity: 0, transform: `translate3d(0,${distance}px,0) scale(${bottomSheet ? .992 : .98})` }
+    ], { duration, easing: easeIn, fill: 'both' });
+    job = { animation, timer: setTimeout(finish, duration + 60) };
     jobs.set(panel, job);
     animation.finished?.then(finish, finish);
   }
@@ -211,10 +327,9 @@
     cancelJob(panel);
     if (reduced() || typeof panel.animate !== 'function') { clearSheetStyle(panel); return; }
     settleSheet(panel, [
-      { transform: from, easing: 'cubic-bezier(.18,.8,.24,1)' },
-      { transform: 'translateY(-4px)', offset: .72, easing: 'ease-out' },
+      { transform: from },
       { transform: rest }
-    ], 330);
+    ], 260);
   }
 
   // Some WebViews lose capture when the moving panel changes position. Keep
@@ -264,7 +379,7 @@
     }
     function setOffset(dy) {
       const offset = dy > 76 ? 76 + (dy - 76) * .84 : dy;
-      panel.style.transform = `translateY(${offset}px)`;
+      panel.style.transform = `translate3d(0,${offset}px,0)`;
     }
     function move(event) {
       if (!drag || drag.id !== event.pointerId) return;
@@ -297,7 +412,7 @@
       setOffset(dy);
       const velocity = dy / Math.max(1, now() - ended.time);
       const threshold = Math.min(120, Math.max(64, panel.offsetHeight * .2));
-      if (!cancelled && (dy >= threshold || dy > 36 && velocity > .55)) close();
+      if (!cancelled && (dy >= threshold || dy > 36 && velocity > .55)) { hapticsApi.tap(); close(); }
       else springBack(panel);
     }
     function cancel() {
@@ -343,7 +458,7 @@
     container.classList.add('glass-segmented');
     const rail = window.mountDragRail(container, {
       thumbSelector: '.glass-choice-thumb', thumbClass: 'glass-choice-thumb',
-      commit: button => onSelect(button)
+      commit: button => { hapticsApi.tap(); onSelect(button); }
     });
     rails.set(container, rail);
     syncRailObserver();
@@ -466,10 +581,16 @@
   function setupGroupSheet() {
     const panel = byId('groupDialog'), overlay = byId('groupOverlay');
     if (!panel || !overlay || typeof window.closeGroups !== 'function') return;
+    let overlayAnim = null;
     const originalClose = window.closeGroups;
     window.closeGroups = function(...args) {
       if (overlay.hidden) return originalClose(...args);
+      overlayAnim?.cancel();
+      if (!reduced() && typeof overlay.animate === 'function') {
+        overlayAnim = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: mobile() ? 225 : 165, easing: easeIn, fill: 'both' });
+      }
       closeSheet(panel, () => {
+        overlayAnim?.cancel(); overlayAnim = null;
         originalClose(...args);
         panelClosed(panel);
         if (args[0] === false) byId('groupBtn')?.focus();
@@ -477,7 +598,13 @@
     };
     mountSheet(panel, { handle: '.handle', close: () => window.closeGroups() });
     new MutationObserver(() => {
-      if (!overlay.hidden) { panelOpened(panel, { close: () => window.closeGroups() }); openSheet(panel); }
+      if (!overlay.hidden) {
+        overlayAnim?.cancel();
+        if (!reduced() && typeof overlay.animate === 'function') {
+          overlayAnim = overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: easeOut });
+        }
+        panelOpened(panel, { close: () => window.closeGroups() }); openSheet(panel);
+      }
       else panelClosed(panel);
     }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
   }
@@ -534,8 +661,12 @@
     });
   }
 
-  function initialize() { setupGroupSheet(); setupAcademyLink(); }
-  window.GlassUI = { toast, hideToast, openSheet, closeSheet, mountSheet, mountSegmented, actionTarget, panelOpened, panelClosed, navigationStep, navigationStepClosed };
+  function setupHapticToggle() {
+    syncHapticUI();
+    byId('hapticToggle')?.addEventListener('click', () => setHapticsEnabled(!hapticsEnabled, true));
+  }
+  function initialize() { setupHapticToggle(); setupGroupSheet(); setupAcademyLink(); }
+  window.GlassUI = { toast, hideToast, openSheet, closeSheet, animateView, closePopover, mountSheet, mountSegmented, actionTarget, panelOpened, panelClosed, navigationStep, navigationStepClosed };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();
 })();

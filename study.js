@@ -41,11 +41,16 @@
   }
   const subjectFor = name => {
     const aliases = {
-      'гражданское право (часть 2)': 'гражданское право',
-      'уголовное право (особенная часть)': 'уголовное право'
+      'гражданское право': 'гражданское право (часть 2)',
+      'гражданское право (часть 2)': 'гражданское право (часть 2)',
+      'уголовное право': 'уголовное право (особенная часть)',
+      'уголовное право (особенная часть)': 'уголовное право (особенная часть)'
     };
-    const key = plain(name);
-    return subjects.find(subject => plain(subject.name) === (aliases[key] || key));
+    const key = plain(name), normalized = aliases[key] || key;
+    return subjects.find(subject => [subject.name, ...(subject.aliases || [])].some(alias => {
+      const a = plain(alias);
+      return a === key || a === normalized;
+    }));
   };
   const sessionsFor = (topic, kind) => {
     const sessions = (topic.sessions || []).filter(session => session.kind === kind && session.questions?.length);
@@ -168,7 +173,8 @@
     const previous = navigationFrames.at(-1)?.previous;
     back.setAttribute('aria-label', !navigationFrames.length && entryOrigin === 'lesson' ? 'Назад к расписанию' : previous?.type === 'questions' ? 'Назад к вопросам' : previous?.type === 'library' && previous.subjectId ? 'Назад к темам предмета' : 'Назад к дисциплинам');
   }
-  function renderScreen(screen, restorePosition = false) {
+  function renderScreen(screen, restorePosition = false, direction = 0) {
+    const wasOpen = !!dialog?.open;
     if (screen.type === 'questions') showQuestions(screen.match);
     else { query = screen.query || ''; showLibrary(screen.subjectId || '', true); }
     updateBackControl();
@@ -176,20 +182,21 @@
       body.scrollTop = screen.scroll || 0;
       if (screen.focus) body.querySelector(screen.focus)?.focus({ preventScroll: true });
     }
+    if (wasOpen && body) window.GlassUI?.animateView?.(body, direction);
   }
   function restoreFrame(frame) {
     const index = navigationFrames.indexOf(frame);
     if (index < 0) return;
     navigationFrames.splice(index);
     window.GlassUI?.navigationStepClosed?.(dialog, frame.key);
-    renderScreen(frame.previous, true);
+    renderScreen(frame.previous, true, -1);
   }
   function pushScreen(screen) {
     const previous = screenSnapshot();
-    if (screenKey(previous) === screenKey(screen)) { renderScreen(screen); return; }
+    if (screenKey(previous) === screenKey(screen)) { renderScreen(screen, false, 0); return; }
     const frame = { key: `study-view-${++navigationSerial}`, previous };
     navigationFrames.push(frame);
-    renderScreen(screen);
+    renderScreen(screen, false, 1);
     window.GlassUI?.navigationStep?.(dialog, frame.key, { back: () => restoreFrame(frame) });
   }
   function navigateBack() {
@@ -197,8 +204,8 @@
     const frame = navigationFrames.at(-1);
     if (frame) { restoreFrame(frame); return; }
     if (entryOrigin === 'lesson') { close(); return; }
-    if (view?.type === 'questions') { showLibrary(view.match.subject.id); updateBackControl(); return; }
-    if (librarySubject) { showLibrary(); updateBackControl(); return; }
+    if (view?.type === 'questions') { showLibrary(view.match.subject.id); updateBackControl(); window.GlassUI?.animateView?.(body, -1); return; }
+    if (librarySubject) { showLibrary(); updateBackControl(); window.GlassUI?.animateView?.(body, -1); return; }
     close();
   }
   function openLibraryRoot() {
@@ -398,6 +405,8 @@
       [...body.childNodes].forEach(child => { if (child !== retainedRail.element) child.remove(); });
       retainedRail.element.insertAdjacentHTML('beforebegin', resourceCards(subject) + heading);
       retainedRail.element.insertAdjacentHTML('afterend', content);
+      const qGroups = body.querySelector('.study-question-groups') || body.querySelector('.study-missing');
+      if (qGroups) window.GlassUI?.animateView?.(qGroups, 0);
     } else {
       body.innerHTML = resourceCards(subject) + heading + switches + content;
       materialRail = null;
@@ -530,6 +539,7 @@
   }
   function flashCopied(button, message) {
     if (!button.isConnected) return;
+    window.AmiaHaptics?.success?.();
     if (!copyDefaults.has(button)) copyDefaults.set(button, { label: button.getAttribute('aria-label'), title: button.getAttribute('title') });
     const original = copyDefaults.get(button);
     const setIcon = markup => {

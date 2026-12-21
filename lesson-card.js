@@ -11,6 +11,15 @@
   const assessmentType = (type, raw) => type === 'credit' &&
     /(?:^|\s)(?:диф(?:ф)?\.?\s*|дифференцированный\s+)зач[её]т(?=$|[\s.,])/i.test(raw || '')
       ? 'diff_credit' : type;
+  const SUBJECT_DISPLAY = Object.freeze({
+    'гражданское право': 'Гражданское право (часть 2)',
+    'уголовное право': 'Уголовное право (особенная часть)'
+  });
+  function displaySubject(value) {
+    const text = String(value ?? '').trim();
+    const key = text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+    return SUBJECT_DISPLAY[key] || text;
+  }
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
@@ -39,14 +48,17 @@
     const pairWord = lastDigit === 1 && segmentsCount % 100 !== 11 ? 'пара'
       : lastDigit >= 2 && lastDigit <= 4 && (segmentsCount % 100 < 12 || segmentsCount % 100 > 14)
         ? 'пары' : 'пар';
-    const pairLabel = segmentsCount > 1 ? segmentsCount + ' ' + pairWord
+    const pairLabel = ['credit', 'diff_credit', 'exam'].includes(type) ? '3 ч'
+      : segmentsCount > 1 ? segmentsCount + ' ' + pairWord
       : num ? escape(num) + ' пара' : '';
     const teachers = values(lesson.teachers ?? lesson.teacher);
     const rooms = values(lesson.rooms ?? lesson.room);
 
-    return `<article class="lesson${assessment ? ' assessment-card' : ''}${cabinet ? ' cab-exam-card' : ''}${state ? ' ' + escape(state) : ''}"${attributes} data-lesson-kind="${escape(type||'other')}" style="--color:${ink};--i:${Number.isFinite(index) ? index : 0}">
+    const stagger = Number.isFinite(index) ? Math.min(Math.max(0, index), 5) : 0;
+
+    return `<article class="lesson${assessment ? ' assessment-card' : ''}${cabinet ? ' cab-exam-card' : ''}${state ? ' ' + escape(state) : ''}"${attributes} data-lesson-kind="${escape(type||'other')}" style="--color:${ink};--i:${stagger}">
       <div class="lesson-heading"><div class="time"><strong>${interval(lesson.time ?? lesson.start, lesson.endTime ?? lesson.end)}</strong>${pairLabel ? `<small>${pairLabel}</small>` : ''}</div><span class="type">${escape(label)}</span></div>
-      <h3>${escape(subject)}</h3>
+      <h3>${escape(displaySubject(subject))}</h3>
       ${teachers ? `<div class="teacher">${teachers}</div>` : ''}
       <div class="meta">${theme ? `<span>Тема ${escape(theme)}</span>` : ''}${rooms ? `<span class="room-detail">${rooms}</span>` : ''}</div>
       ${lesson.note ? `<p class="lesson-note">${escape(lesson.note)}</p>` : ''}
@@ -57,5 +69,5 @@
     </article>`;
   }
 
-  window.AmiaLessonCard = Object.freeze({ assessmentColors, assessmentType, render });
+  window.AmiaLessonCard = Object.freeze({ assessmentColors, assessmentType, displaySubject, render });
 })();

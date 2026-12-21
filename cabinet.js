@@ -4,6 +4,7 @@
   const BASE = String(window.AMIA_CABINET_API || 'https://qdropbot.qdrop-study-4502-122fde.workers.dev/api/cabinet').replace(/\/$/, '');
   const TOKEN_KEY = 'amia_cabinet_session_v1';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const displaySubject = value => window.AmiaLessonCard?.displaySubject ? window.AmiaLessonCard.displaySubject(value) : String(value ?? '');
   const svg = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   const icons = {
     user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'),
@@ -155,6 +156,8 @@
       date.setUTCMonth(date.getUTCMonth()+step);
       month=date.toISOString().slice(0,10);
       draw();
+      const grid=picker.body.querySelector('.cab-date-grid');
+      if(grid)window.GlassUI?.animateView?.(grid,step);
       if(restoreFocus)picker.body.querySelector(`[data-month="${step}"]`)?.focus({preventScroll:true});
     }
     function calendarMarkup(){
@@ -214,9 +217,11 @@
         await onSubmit(form);
         safeWrite(draftKey,null);
         if(closeOnSuccess)picker.close();
+        window.AmiaHaptics?.success?.();
         if(successMessage)toast(successMessage);
         await draw({quiet:true});
       }catch(error){
+        window.AmiaHaptics?.error?.();
         setInlineError(form,error.status===409?'Эту запись уже изменили. Откройте актуальные данные в табеле и повторите правку.':error.message);
       }finally{
         form.removeAttribute('aria-busy');
@@ -323,14 +328,15 @@
       schedule().useAccountGroup?.(me.person.group);updateEntry();if(main)draw();
     }catch{updateEntry();}
   }
+  let navMotion=null;
   function stopLogin(){loginEpoch++;}
   function close(){stopLogin();clearInterval(refreshTimer);refreshTimer=0;main?.close();}
   function back(){const frame=frames.at(-1);if(frame){restoreFrame(frame);return;}close();}
-  function restoreFrame(frame){const index=frames.indexOf(frame);if(index<0)return;frames.splice(index);window.GlassUI?.navigationStepClosed?.(main?.dialog,frame.key);view=frame.previous;stopLogin();draw();}
-  function navigate(page,extra={}){if(!main)return open(page,extra);const next={page,...extra};if(view.page===page&&(view.segment||'')===(next.segment||'')&&(view.date||'')===(next.date||'')&&(view.subjectId||'')===(next.subjectId||''))return;const frame={key:'cab-view-'+(++serial),previous:{...view}};frames.push(frame);view=next;stopLogin();draw();window.GlassUI?.navigationStep?.(main.dialog,frame.key,{back:()=>restoreFrame(frame)});}
+  function restoreFrame(frame){const index=frames.indexOf(frame);if(index<0)return;frames.splice(index);window.GlassUI?.navigationStepClosed?.(main?.dialog,frame.key);view=frame.previous;navMotion=-1;stopLogin();draw();}
+  function navigate(page,extra={}){if(!main)return open(page,extra);const next={page,...extra};if(view.page===page&&(view.segment||'')===(next.segment||'')&&(view.date||'')===(next.date||'')&&(view.subjectId||'')===(next.subjectId||''))return;const frame={key:'cab-view-'+(++serial),previous:{...view}};frames.push(frame);view=next;navMotion=1;stopLogin();draw();window.GlassUI?.navigationStep?.(main.dialog,frame.key,{back:()=>restoreFrame(frame)});}
   function open(page='home',extra={}){
     if(main){navigate(page,extra);return;}
-    view={page,...extra};frames=[];
+    view={page,...extra};frames=[];navMotion=null;
     main=makeSheet(pageNames[page]||pageNames.home,'<div class="cab-loading">Открываем раздел</div>',{large:true,onClose:()=>{stopGradeVisual?.();main=null;frames=[];renderEpoch++;stopLogin();clearInterval(refreshTimer);refreshTimer=0;}});
     main.dialog.querySelector('.cab-back').onclick=back;
     main.body.onclick=handleClick;main.body.oninput=updateGradeForecast;draw();
@@ -397,7 +403,17 @@
         ?new Map([...main.body.querySelectorAll('[data-attendance-track]')].map(track=>[track.dataset.attendanceTrack,track.scrollLeft]))
         :null;
       stopGradeVisual?.();
+      const motion=quiet?null:(navMotion!==null?navMotion:(reuseSegmentData?0:null));
+      navMotion=null;
       replaceCabinetBody(main.body,html,retained);main.renderedHtml=html;main.body.dataset.cabinetPage=page;
+      if(motion!==null){
+        if(retained){
+          const target=retained.nextElementSibling||main.body;
+          window.GlassUI?.animateView?.(target,motion);
+        }else{
+          window.GlassUI?.animateView?.(main.body,motion);
+        }
+      }
       stopGradeVisual=page==='grades'?window.AmiaGradeVisual?.mount(main.body):undefined;
       if(page==='grades'&&view.gradeSubject)main.heading.textContent=view.gradeSubject;
       if(scroll!==null)main.body.scrollTop=scroll;
@@ -509,7 +525,7 @@
     const subjects=new Map(list(group,'subjects').map(subject=>[String(subject.id),subject.name]));
     const dates=new Map();
     const cards=mine.map((item,index)=>{
-      const subject=subjects.get(String(item.subjectId))||item.subject;
+      const subject=subjects.get(String(item.subjectId))||displaySubject(item.subject);
       if(!dates.has(item.date))dates.set(item.date,dateLabel(item.date,{weekday:'short',day:'numeric',month:'long'}));
       const date=dates.get(item.date);
       const status=item.active===false?badge('Выбор снят','muted'):badge('Вопрос '+item.number);
@@ -545,8 +561,8 @@
       }
       const slots=monthMode?attendanceMonthSlots(month,groupId,groupedLessons):dayLessons.map(lesson=>({
         date,lessons:[lesson],lesson:lesson.key,label:lesson.num+'-я',
-        detail:timeLabel(lesson.start),description:lesson.num+'-я пара, '+lesson.subject,
-        subject:lesson.subject,accent:attendanceLessonAccent(lesson.type)
+        detail:timeLabel(lesson.start),description:lesson.num+'-я пара, '+displaySubject(lesson.subject),
+        subject:displaySubject(lesson.subject),accent:attendanceLessonAccent(lesson.type)
       }));
       const mark=(person,slot)=>{
         const codes=[...new Set(slot.lessons.map(lesson=>attendanceCode(map.get(person.id+'|'+lesson.key)?.code)).filter(Boolean))];
@@ -595,7 +611,7 @@
     const personIds=draftSelection(draft.people,people.map(item=>item.id),person?[person]:[]);
     const lessonKeys=draftSelection(draft.lessons,lessons.map(item=>item.key),lesson?[lesson]:lessons.map(item=>item.key));
     const names=people.filter(item=>personIds.includes(item.id)).map(item=>item.name).join(', ');
-    const pairs=lessons.filter(item=>lessonKeys.includes(item.key)).map(item=>item.num+'-я · '+item.subject).join(', ');
+    const pairs=lessons.filter(item=>lessonKeys.includes(item.key)).map(item=>item.num+'-я · '+displaySubject(item.subject)).join(', ');
     const initialCode=Object.hasOwn(reasonNames,draft.code)?draft.code:entry?attendanceCode(entry.code):'Б';
     const picker=makeSheet('Отметка в табеле',`<form class="cab-form">${note(escape(dateLabel(date,{weekday:'long',day:'numeric',month:'long'})))}${pickerField('people','Участники',JSON.stringify(personIds),names||'Выбрать участников')}${pickerField('lessons','Занятия',JSON.stringify(lessonKeys),pairs||'Выбрать занятия')}${pickerField('code','Причина',initialCode,reasonNames[initialCode])}${field('comment','Комментарий',draft.comment??entry?.comment??'','Необязательно',{maxLength:500})}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить отметку</button></form>`);
     const form=submitForm(picker,async form=>{
@@ -610,7 +626,7 @@
       history.pending.length=0;
     },draftKey,{successMessage:'Отметка сохранена'});
     attachChoice(form,'people','Кого отметить',people.map(p=>({value:p.id,label:p.name,detail:'№ '+p.number})),{multiple:true});
-    attachChoice(form,'lessons','На каких парах',lessons.map(l=>({value:l.key,label:l.num+'-я · '+l.subject,lessonType:l.type||'other',detail:[timeLabel(l.start),timeLabel(l.end)].filter(Boolean).join('–')})),{multiple:true});
+    attachChoice(form,'lessons','На каких парах',lessons.map(l=>({value:l.key,label:l.num+'-я · '+displaySubject(l.subject),lessonType:l.type||'other',detail:[timeLabel(l.start),timeLabel(l.end)].filter(Boolean).join('–')})),{multiple:true});
     attachChoice(form,'code','Причина',()=>Object.entries(reasonNames).map(([code,label])=>({value:code,label:code?code+' · '+label:label,attendanceCode:code,detail:code==='ПР'?'Только физкультура':'',disabled:code==='ПР'&&JSON.parse(form.elements.lessons.value).some(key=>!/физкультур|физическ/i.test(lessons.find(l=>l.key===key)?.subject||''))})));
   }
 
@@ -670,7 +686,7 @@
       const series=absenceReasons.map(code=>[code,reasonNames[code],counts.get(code)]);
       const chart=samples.length?chartMarkup({title:'Динамика пропусков',hint:'Накопленные часы ПН и распределение по причинам',samples,series,min:0,max:Math.max(absenceLimit,unexcused),unit:' ч',selection:'Часы ПН',absenceThreshold:absenceLimit}):'';
       const reasons=series.map(([code,label,hours])=>`<div class="cab-stat cab-absence-reason"${attendanceAccent(code)}><strong>${number(hours)} ч</strong><span><b>${escape(code)}</b> · ${escape(label)}</span></div>`).join('');
-      const history=entries.slice().reverse().map(entry=>`<div><span>${escape(dateLabel(entry.date))} · ${escape(entry.subject||'Занятие') }</span><strong${attendanceAccent(entry.code)}>${escape(entry.code)} · ${number(entry.hours)} ч</strong></div>`).join('');
+      const history=entries.slice().reverse().map(entry=>`<div><span>${escape(dateLabel(entry.date))} · ${escape(displaySubject(entry.subject)||'Занятие') }</span><strong${attendanceAccent(entry.code)}>${escape(entry.code)} · ${number(entry.hours)} ч</strong></div>`).join('');
       sheet.body.innerHTML=note(escape(member.name))+statsMarkup+note('Порог считается по часам ПН.')+chart+section('По причинам')+'<div class="cab-summary cab-absence-summary">'+reasons+'</div>'+(history?section('Записи табеля')+'<div class="cab-card cab-absence-list">'+history+'</div>':empty('Пропусков пока нет','Здесь появятся часы по завершенным занятиям.',icons.calendar));
       stopGraph=window.AmiaGradeVisual?.mount(sheet.body);
     }catch(error){
@@ -738,7 +754,7 @@
       log.innerHTML=shown.length?shown.map(change=>{
         const undone=history.undone.has(String(change.id));
         const time=new Date(change.at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-        const subject=change.lessonSubject||change.subject;
+        const subject=displaySubject(change.lessonSubject||change.subject||'');
         return `<article class="cab-card cab-audit-entry"><div class="cab-audit-meta"><small>${escape(change.actorName||'Участник')} · ${escape(time)}</small>${undone?badge('Отменено','muted'):''}</div><h3>${escape(change.personName||'Участник')} · ${escape(dateLabel(change.date))}</h3>${subject?`<small>${escape(subject)}</small>`:''}<div class="cab-audit-change" aria-label="Было и стало">${auditMark(change.before)}<span class="cab-audit-arrow" aria-hidden="true">${icons.next}</span>${auditMark(change.after)}</div>${canUndo(change,latest)?`<div class="cab-card-actions cab-audit-actions">${action('Отменить правку','undo-entry',icons.undo,'subtle',`data-change="${escape(change.id)}"`)}</div>`:''}</article>`;
       }).join(''):empty('Правок пока нет','Здесь будут видны авторы и время изменений табеля.',icons.clock);
       undo.disabled=applying||!changes.some(change=>canUndo(change,latest));
@@ -1012,6 +1028,8 @@
   }
 
   const examKinds={credit:'Зачёт',diff_credit:'Дифзачёт',exam:'Экзамен',consultation:'Консультация'};
+  const threeHourKinds=new Set(['credit','diff_credit','exam']);
+  const parseClock=value=>{const m=String(value||'').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);return m?Number(m[1])*60+Number(m[2]):null;};
   function localExams(group){
     const merged=new Map();
     for(const event of schedule().getEvents?.(group)||[]){
@@ -1021,7 +1039,13 @@
       const entry=merged.get(key);entry.confirmed=entry.confirmed&&event.confirmed===true;
       entry.segments.push({num:String(event.num??''),start:event.start,end:event.end,time:timeLabel(event.start),endTime:Number.isFinite(event.end)?timeLabel(event.end):''});
     }
-    for(const entry of merged.values()){entry.segments.sort((a,b)=>(a.start??1440)-(b.start??1440));entry.time=entry.segments[0].time;entry.endTime=entry.segments.at(-1).endTime;}
+    for(const entry of merged.values()){
+      entry.segments.sort((a,b)=>(a.start??1440)-(b.start??1440));
+      entry.time=entry.segments[0].time;
+      entry.endTime=threeHourKinds.has(entry.type)&&Number.isFinite(entry.segments[0].start)
+        ?timeLabel(entry.segments[0].start+180)
+        :entry.segments.at(-1).endTime;
+    }
     return[...merged.values()];
   }
   function assessmentIdentity(entry){
@@ -1041,8 +1065,12 @@
     const group=selectedGroup();let data,offline=false;
     try{data=await api('/exams?group='+encodeURIComponent(group)+'&assessmentKinds=2',{auth:!!me});}catch(error){const entries=localExams(group);if(!entries.length&&navigator.onLine!==false)throw error;data={entries};offline=true;}
     const localKinds=new Map(localExams(group).map(entry=>[assessmentIdentity(entry),entry.type]));
-    const resolved=list(data).map(entry=>entry.type==='credit'&&entry.source==='schedule'&&localKinds.get(assessmentIdentity(entry))==='diff_credit'
-      ?{...entry,type:'diff_credit'}:entry);
+    const resolved=list(data).map(entry=>{
+      const type=entry.type==='credit'&&entry.source==='schedule'&&localKinds.get(assessmentIdentity(entry))==='diff_credit'?'diff_credit':entry.type;
+      const startMinutes=parseClock(entry.time);
+      const endTime=threeHourKinds.has(type)&&startMinutes!==null?timeLabel(startMinutes+180):entry.endTime;
+      return {...entry,type,endTime};
+    });
     const history=view.segment==='history',entries=resolved.filter(e=>Object.hasOwn(examKinds,e.type)&&(history?e.date<today():e.date>=today())).sort((a,b)=>(history?b.date.localeCompare(a.date):a.date.localeCompare(b.date))||String(a.time||'').localeCompare(String(b.time||''))||String(a.subject||'').localeCompare(String(b.subject||''),'ru'));
     let html=`<div class="cab-toolbar"><button type="button" class="cab-picker-trigger" data-cab-action="exam-group"><span>Группа ${escape(group)}</span>${icons.down}</button></div>${segments([['upcoming','Ближайшие'],['history','Прошедшие']],history?'history':'upcoming','Контрольные даты')}`;
     if(offline)html+=note('Показаны сохранённые даты из расписания. Дополнительные даты появятся после подключения к кабинету.');
@@ -1066,26 +1094,101 @@
   const defaultPreferences={questionReminder:false,questionBeforeMinutes:60,examReminder:false,examDaysBefore:1,absenceReminder:false,absenceThreshold:72,absenceSteps:[48,60,68,72],quietStart:'22:00',quietEnd:'08:00'};
   async function preferencesPage(){
     const group=await groupData(),context=controls(group,{person:true}),response=await api('/preferences?'+personalQuery().replace(/^&/,'')),p={...defaultPreferences,...(response.preferences||response)};view.preferences=p;
-    const toggle=(name,title,description)=>`<div class="cab-switch-row" data-switch-row><span><strong>${escape(title)}</strong><small>${escape(description)}</small></span><button type="button" class="cab-switch" role="switch" aria-checked="${!!p[name]}" aria-label="${escape(title)}" aria-pressed="${!!p[name]}" data-pref-toggle="${name}"></button><input type="hidden" name="${name}" value="${p[name]?'1':'0'}"></div>`;
+    const toggle=(name,title,description)=>`<div class="cab-switch-row" data-switch-row><span><strong>${escape(title)}</strong><small>${escape(description)}</small></span><button type="button" class="cab-switch" role="switch" aria-checked="${!!p[name]}" aria-label="${escape(title)}" aria-pressed="${!!p[name]}" data-pref-toggle="${name}" style="--switch-p:${p[name]?1:0}"><span class="cab-switch-fill" aria-hidden="true"></span><span class="cab-switch-knob" aria-hidden="true"></span></button><input type="hidden" name="${name}" value="${p[name]?'1':'0'}"></div>`;
     return context+`<form class="cab-form" id="cabPreferences">${note('Напоминания приходят в личный чат <a href="https://t.me/Qdr0pbot" target="_blank" rel="noopener noreferrer">Qdropbot ↗</a>. Режимы можно включать независимо друг от друга.')}${toggle('questionReminder','О взятом вопросе','Перед занятием, к которому вы выбрали вопрос')}${pickerField('questionBeforeMinutes','За сколько напомнить',String(p.questionBeforeMinutes),p.questionBeforeMinutes>=60?'За '+number(p.questionBeforeMinutes/60)+' ч':'За '+p.questionBeforeMinutes+' мин')}${toggle('examReminder','О зачёте или экзамене','Только по подтверждённым датам вашей группы')}${pickerField('examDaysBefore','За сколько дней',String(p.examDaysBefore),'За '+p.examDaysBefore+' дн.')}${toggle('absenceReminder','О количестве пропусков','При достижении контрольных уровней неуважительных часов')}<div class="cab-card"><h4>Контрольный порог — ${number(p.absenceThreshold)} ч</h4><p class="cab-note" style="margin:0">Предупреждения: ${(p.absenceSteps||defaultPreferences.absenceSteps).map(number).join(', ')} учебных часов. Повторные сообщения по одному уровню не отправляются.</p></div><div class="cab-form-grid">${field('quietStart','Тихие часы с',p.quietStart,'22:00',{required:true,maxLength:5})}${field('quietEnd','До',p.quietEnd,'08:00',{required:true,maxLength:5})}</div>${note('Время — Минск. Счётчик основан на подтверждённых отметках табеля и служит предупреждением, а не решением об отчислении.')}<p class="cab-inline-error" role="alert"></p><button type="submit" class="cab-action primary">Сохранить настройки</button></form>`;
   }
   function bindPreferences(){
     const form=main.body.querySelector('#cabPreferences');if(!form)return;
-    const setSwitch=button=>{const value=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(value));button.setAttribute('aria-checked',String(value));form.elements[button.dataset.prefToggle].value=value?'1':'0';};
+    const applySwitch=(button,value,haptic=false)=>{
+      const on=!!value;
+      const changed=button.getAttribute('aria-pressed')!==String(on);
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-checked',String(on));
+      button.style.setProperty('--switch-p',on?'1':'0');
+      form.elements[button.dataset.prefToggle].value=on?'1':'0';
+      if(haptic&&changed)window.AmiaHaptics?.pulse?.();
+    };
+    const toggleSwitch=button=>applySwitch(button,button.getAttribute('aria-pressed')!=='true',true);
     form.querySelectorAll('[data-switch-row]').forEach(row=>{
       const button=row.querySelector('[data-pref-toggle]');
-      if(!button)return;
-      button.onclick=event=>{event.stopPropagation();setSwitch(button);};
-      row.onclick=()=>setSwitch(button);
+      const knob=button?.querySelector('.cab-switch-knob');
+      if(!button||!knob)return;
+      let drag=null,suppressClickUntil=0;
+      const travel=()=>{
+        const w=button.clientWidth||56,kw=knob.offsetWidth||30;
+        return Math.max(16,w-kw-6);
+      };
+      const endDrag=(event,cancelled=false)=>{
+        if(!drag||event&&event.pointerId!==drag.id)return;
+        const ended=drag;drag=null;
+        window.removeEventListener('pointermove',onMove);
+        window.removeEventListener('pointerup',onUp);
+        window.removeEventListener('pointercancel',onCancel);
+        try{if(button.hasPointerCapture?.(ended.id))button.releasePointerCapture(ended.id);}catch{}
+        button.removeAttribute('data-pressing');
+        button.removeAttribute('data-dragging');
+        if(ended.moved){
+          suppressClickUntil=Date.now()+360;
+          if(cancelled){applySwitch(button,ended.startOn,false);}
+          else{
+            const fast=Math.abs(ended.dx)>10&&Math.abs(ended.dx)>ended.span*0.35;
+            const next=fast?(ended.dx>0):ended.progress>=0.5;
+            applySwitch(button,next,true);
+          }
+        }
+      };
+      const onMove=event=>{
+        if(!drag||event.pointerId!==drag.id)return;
+        const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+        if(!drag.moved){
+          if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){endDrag(event,true);return;}
+          if(Math.abs(dx)<6)return;
+          drag.moved=true;
+          button.dataset.dragging='true';
+        }
+        event.preventDefault();
+        drag.dx=dx;
+        drag.progress=Math.max(0,Math.min(1,(drag.startOn?1:0)+dx/drag.span));
+        const half=drag.progress>=0.5;
+        if(half!==drag.half){drag.half=half;window.AmiaHaptics?.tick?.();}
+        button.style.setProperty('--switch-p',drag.progress.toFixed(3));
+      };
+      const onUp=event=>endDrag(event,false);
+      const onCancel=event=>endDrag(event,true);
+      button.addEventListener('pointerdown',event=>{
+        if(event.isPrimary===false||(event.pointerType!=='touch'&&event.button!==0))return;
+        const startOn=button.getAttribute('aria-pressed')==='true';
+        const span=travel();
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,startOn,half:startOn,span,progress:startOn?1:0,moved:false};
+        button.dataset.pressing='true';
+        try{button.setPointerCapture(event.pointerId);}catch{}
+        window.addEventListener('pointermove',onMove,{passive:false});
+        window.addEventListener('pointerup',onUp);
+        window.addEventListener('pointercancel',onCancel);
+      });
+      button.addEventListener('keydown',event=>{
+        if(event.key==='ArrowRight'){event.preventDefault();applySwitch(button,true,true);}
+        else if(event.key==='ArrowLeft'){event.preventDefault();applySwitch(button,false,true);}
+      });
+      button.onclick=event=>{
+        event.stopPropagation();
+        if(Date.now()<suppressClickUntil)return;
+        toggleSwitch(button);
+      };
+      row.onclick=event=>{
+        if(Date.now()<suppressClickUntil||event.target.closest('.cab-switch'))return;
+        toggleSwitch(button);
+      };
     });
     attachChoice(form,'questionBeforeMinutes','Напомнить о вопросе',[15,30,60,120,180,1440].map(value=>({value:String(value),label:value===1440?'За день':value>=60?'За '+value/60+' ч':'За '+value+' мин'})));
     attachChoice(form,'examDaysBefore','Напомнить о зачёте или экзамене',[1,2,3,7].map(value=>({value:String(value),label:'За '+value+' дн.'})));
-    form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;setInlineError(form,'');try{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;if(!time.test(form.elements.quietStart.value)||!time.test(form.elements.quietEnd.value))throw apiError('Время указывается в формате ЧЧ:ММ.');const p={...view.preferences,questionReminder:form.elements.questionReminder.value==='1',examReminder:form.elements.examReminder.value==='1',absenceReminder:form.elements.absenceReminder.value==='1',questionBeforeMinutes:Number(form.elements.questionBeforeMinutes.value),examDaysBefore:Number(form.elements.examDaysBefore.value),quietStart:form.elements.quietStart.value,quietEnd:form.elements.quietEnd.value,...(me.owner&&contextPerson?{personId:contextPerson}:{})};delete p.ok;await api('/preferences',{method:'POST',body:p});view.preferences=p;toast('Настройки сохранены');}catch(error){setInlineError(form,error.message);}finally{submit.disabled=false;}};
+    form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;setInlineError(form,'');try{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;if(!time.test(form.elements.quietStart.value)||!time.test(form.elements.quietEnd.value))throw apiError('Время указывается в формате ЧЧ:ММ.');const p={...view.preferences,questionReminder:form.elements.questionReminder.value==='1',examReminder:form.elements.examReminder.value==='1',absenceReminder:form.elements.absenceReminder.value==='1',questionBeforeMinutes:Number(form.elements.questionBeforeMinutes.value),examDaysBefore:Number(form.elements.examDaysBefore.value),quietStart:form.elements.quietStart.value,quietEnd:form.elements.quietEnd.value,...(me.owner&&contextPerson?{personId:contextPerson}:{})};delete p.ok;await api('/preferences',{method:'POST',body:p});view.preferences=p;window.AmiaHaptics?.success?.();toast('Настройки сохранены');}catch(error){window.AmiaHaptics?.error?.();setInlineError(form,error.message);}finally{submit.disabled=false;}};
   }
 
   async function handleClick(event){
     const button=event.target.closest('[data-cab-action]');if(!button||button.disabled)return;
     const command=button.dataset.cabAction;
+    if(['home','login','questions','attendance','grades','notes','exams','preferences','group','person','refresh','grade-subject','grade-add','note-add'].includes(command))window.AmiaHaptics?.tap?.();
     try{
       if(['home','login','questions','attendance','grades','notes','exams','preferences'].includes(command)){navigate(command);return;}
       if(command==='guest'){close();return;}
