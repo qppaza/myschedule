@@ -29,12 +29,24 @@
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog):not([data-cab-steady])::backdrop,
   :root[data-theme] #groupOverlay.group-overlay {
-    backdrop-filter:blur(13px) saturate(1.08);
-    -webkit-backdrop-filter:blur(13px) saturate(1.08);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
   }
   :root[data-theme] :is(#datePopover.date-popover,#themeOptions,.study-subject-menu) {
-    backdrop-filter:blur(16px) saturate(1.10)!important;
-    -webkit-backdrop-filter:blur(16px) saturate(1.10)!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
+@media(max-width:700px) {
+  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
+  :root[data-theme] #groupOverlay.group-overlay {
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    background:rgba(10,10,14,.56);
+  }
+  :root[data-theme=light] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
+  :root[data-theme=light] #groupOverlay.group-overlay {
+    background:rgba(24,22,34,.30);
   }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {

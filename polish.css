@@ -412,107 +412,255 @@ body,button,input,textarea,select{font-family:var(--app-font-family);font-optica
  }
 }
 
-/* v82: Dual-Theme Flowing Liquid Aurora (100% GPU compositor, zero runtime blur).
-   Inspired by Apple / Linear / Stripe ambient depth with crisp WCAG contrast. */
+/* v83: iOS 27 (SF Pro) typography, authentic neutral Liquid Glass,
+   2-layer Silk Prism flowing backdrop (Opera/iOS/Android 60-120 FPS),
+   clean 3-button header cluster, and toggleable New Year frost glaze. */
+:root{
+ --app-font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF UI Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+ --app-display-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","SF UI Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+}
+html,body{
+ font-family:var(--app-font-family);
+ -webkit-font-smoothing:antialiased;
+ -moz-osx-font-smoothing:grayscale;
+ text-rendering:optimizeLegibility;
+}
+:root h1{font-family:var(--app-display-family);font-weight:700;letter-spacing:-.032em}
+:root :is(h2,h3,.summary-start){font-family:var(--app-display-family);font-weight:600;letter-spacing:-.024em}
+:root :is(.time,.date,.summary-clock>span,.countdown-value,.cab-stat strong,.cab-grade-value){font-variant-numeric:tabular-nums}
+
 :root[data-theme]{
- --bg:#0b0e17;
- --text:#f5f7fc;
- --muted:#aeb7cc;
- --border:rgba(255,255,255,.10);
- --glass-panel:linear-gradient(148deg,rgba(24,29,48,.74) 0%,rgba(16,20,34,.66) 100%);
- --glass-panel-line:rgba(255,255,255,.10);
- --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(255,255,255,.03),0 8px 26px rgba(4,6,14,.32);
- --glass-face:linear-gradient(160deg,rgba(36,43,68,.78) 0%,rgba(22,27,44,.70) 100%);
- --glass-line:rgba(255,255,255,.14);
- --glass-depth:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -1px 0 rgba(255,255,255,.04),0 3px 10px rgba(4,6,14,.28);
- --glass-sheet:linear-gradient(155deg,rgba(22,26,42,.92) 0%,rgba(14,17,29,.90) 100%);
- --glass-sheet-solid:#121625;
- --glass-row:rgba(255,255,255,.045);
- --glass-lens-face:linear-gradient(155deg,rgba(128,148,255,.28) 0%,rgba(74,196,192,.18) 55%,rgba(166,120,240,.22) 100%);
- --glass-lens-line:rgba(196,214,255,.34);
- --glass-lens-depth:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(180,205,255,.10),0 4px 14px rgba(10,14,32,.36);
- --aurora-base:#0b0e17;
- --aurora-wash:linear-gradient(145deg,rgba(24,30,54,.58) 0%,rgba(11,14,23,.24) 52%,rgba(22,18,40,.50) 100%);
- --aurora-orb-a:radial-gradient(circle,rgba(94,114,235,.40) 0%,rgba(116,92,240,.18) 36%,transparent 70%);
- --aurora-orb-b:radial-gradient(circle,rgba(38,198,186,.30) 0%,rgba(48,146,214,.14) 36%,transparent 70%);
- --aurora-orb-c:radial-gradient(circle,rgba(162,96,232,.28) 0%,rgba(112,74,198,.11) 36%,transparent 70%);
- --aurora-orb-d:radial-gradient(circle,rgba(226,122,138,.20) 0%,rgba(214,146,112,.08) 36%,transparent 70%);
+ --bg:#111114;
+ --text:#f5f5f7;
+ --muted:#a8a9b3;
+ --border:rgba(255,255,255,.11);
+ --control-ink:#f2f2f5;
+ --control-focus:#d4d4dc;
+ --glass-panel:linear-gradient(155deg,rgba(255,255,255,.072) 0%,rgba(255,255,255,.030) 100%);
+ --glass-panel-line:rgba(255,255,255,.13);
+ --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.22);
+ --glass-face:linear-gradient(160deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.045) 100%);
+ --glass-line:rgba(255,255,255,.16);
+ --glass-depth:inset 0 1px 0 rgba(255,255,255,.22),0 2px 8px rgba(0,0,0,.18);
+ --glass-sheet:linear-gradient(160deg,rgba(26,26,30,.97) 0%,rgba(19,19,23,.97) 100%);
+ --glass-sheet-solid:#18181c;
+ --glass-row:rgba(255,255,255,.05);
+ --glass-tray:rgba(0,0,0,.24);
+ --glass-lens-face:linear-gradient(160deg,rgba(255,255,255,.19) 0%,rgba(255,255,255,.085) 100%);
+ --glass-lens-line:rgba(255,255,255,.30);
+ --glass-lens-depth:inset 0 1px 0 rgba(255,255,255,.38),0 3px 10px rgba(0,0,0,.22);
+ --glass-lens-glint:radial-gradient(ellipse at 20% -18%,rgba(255,255,255,.34),transparent 64%);
+ --silk-flow-bg:radial-gradient(48% 44% at 24% 28%,rgba(154,108,198,.38) 0%,transparent 72%),radial-gradient(46% 42% at 76% 24%,rgba(214,136,120,.30) 0%,transparent 72%),radial-gradient(50% 46% at 64% 76%,rgba(76,174,154,.30) 0%,transparent 72%),radial-gradient(44% 42% at 26% 78%,rgba(208,162,114,.22) 0%,transparent 72%);
+ --silk-veil-bg:radial-gradient(52% 48% at 30% 62%,rgba(196,126,158,.26) 0%,transparent 70%),radial-gradient(48% 44% at 74% 38%,rgba(92,184,162,.24) 0%,transparent 70%),radial-gradient(46% 46% at 50% 18%,rgba(146,118,204,.24) 0%,transparent 70%);
 }
 :root[data-theme=light]{
- --bg:#f3f5fb;
- --text:#111827;
- --muted:#4f5d78;
- --border:rgba(15,23,42,.09);
- --glass-panel:linear-gradient(148deg,rgba(255,255,255,.82) 0%,rgba(247,249,255,.70) 100%);
- --glass-panel-line:rgba(28,44,74,.10);
- --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.62),0 6px 20px rgba(31,48,88,.08);
- --glass-face:linear-gradient(160deg,rgba(255,255,255,.90) 0%,rgba(242,246,253,.78) 100%);
- --glass-line:rgba(28,44,74,.13);
- --glass-depth:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.70),0 2px 8px rgba(31,48,88,.08);
- --glass-sheet:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(242,245,252,.92) 100%);
- --glass-sheet-solid:#f4f6fc;
- --glass-row:rgba(255,255,255,.62);
- --glass-lens-face:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(225,236,255,.80) 52%,rgba(224,244,240,.82) 100%);
- --glass-lens-line:rgba(70,104,158,.28);
- --glass-lens-depth:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(190,210,242,.38),0 4px 12px rgba(38,62,108,.12);
- --aurora-base:#f3f5fb;
- --aurora-wash:linear-gradient(145deg,rgba(255,255,255,.54) 0%,rgba(243,246,253,.18) 52%,rgba(235,240,255,.46) 100%);
- --aurora-orb-a:radial-gradient(circle,rgba(110,168,255,.42) 0%,rgba(154,198,255,.18) 36%,transparent 70%);
- --aurora-orb-b:radial-gradient(circle,rgba(88,218,192,.36) 0%,rgba(146,228,222,.14) 36%,transparent 70%);
- --aurora-orb-c:radial-gradient(circle,rgba(182,146,255,.36) 0%,rgba(208,180,255,.13) 36%,transparent 70%);
- --aurora-orb-d:radial-gradient(circle,rgba(255,188,146,.30) 0%,rgba(255,214,186,.11) 36%,transparent 70%);
+ --bg:#f4f3f6;
+ --text:#16161a;
+ --muted:#5c5c68;
+ --border:rgba(22,22,28,.09);
+ --control-ink:#1e1e24;
+ --control-focus:#5a5a68;
+ --glass-panel:linear-gradient(155deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.56) 100%);
+ --glass-panel-line:rgba(24,22,32,.09);
+ --glass-panel-depth:inset 0 1px 0 rgba(255,255,255,.94),0 5px 16px rgba(24,20,34,.06);
+ --glass-face:linear-gradient(160deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.68) 100%);
+ --glass-line:rgba(24,22,32,.11);
+ --glass-depth:inset 0 1px 0 rgba(255,255,255,.96),0 2px 7px rgba(24,20,34,.06);
+ --glass-sheet:linear-gradient(160deg,rgba(255,255,255,.97) 0%,rgba(247,246,250,.97) 100%);
+ --glass-sheet-solid:#f5f4f8;
+ --glass-row:rgba(255,255,255,.60);
+ --glass-tray:rgba(24,22,34,.065);
+ --glass-lens-face:linear-gradient(160deg,rgba(255,255,255,.96) 0%,rgba(247,246,250,.86) 100%);
+ --glass-lens-line:rgba(24,22,32,.14);
+ --glass-lens-depth:inset 0 1px 0 #fff,0 3px 10px rgba(24,20,34,.09);
+ --glass-lens-glint:radial-gradient(ellipse at 20% -18%,rgba(255,255,255,.75),transparent 64%);
+ --silk-flow-bg:radial-gradient(48% 44% at 24% 28%,rgba(196,162,236,.52) 0%,transparent 72%),radial-gradient(46% 42% at 76% 24%,rgba(248,192,168,.50) 0%,transparent 72%),radial-gradient(50% 46% at 64% 76%,rgba(142,218,200,.48) 0%,transparent 72%),radial-gradient(44% 42% at 26% 78%,rgba(246,216,172,.44) 0%,transparent 72%);
+ --silk-veil-bg:radial-gradient(52% 48% at 30% 62%,rgba(238,178,204,.40) 0%,transparent 70%),radial-gradient(48% 44% at 74% 38%,rgba(156,222,208,.40) 0%,transparent 70%),radial-gradient(46% 46% at 50% 18%,rgba(198,178,242,.38) 0%,transparent 70%);
 }
 
+/* Neutral crystal theme toggle — remove legacy purple tint. */
+:root[data-theme] #themeToggle.theme-toggle,
+:root[data-theme] #snowToggle.snow-toggle{
+ background:var(--glass-face)!important;
+ border:1px solid var(--glass-line)!important;
+ box-shadow:var(--glass-depth)!important;
+ color:var(--control-ink);
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+:root[data-theme] #snowToggle.snow-toggle{
+ display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+ cursor:pointer;touch-action:manipulation;
+}
+:root[data-theme] #snowToggle.snow-toggle .snow-icon{width:20px;height:20px;display:block;pointer-events:none;transition:transform .38s var(--ui-spring)}
+:root[data-theme] #snowToggle.snow-toggle[aria-pressed=true]{
+ border-color:rgba(204,232,255,.46)!important;
+ color:#d8efff;
+}
+:root[data-theme=light] #snowToggle.snow-toggle[aria-pressed=true]{
+ border-color:rgba(104,154,202,.46)!important;
+ color:#2f6599;
+}
+:root[data-theme] #snowToggle.snow-toggle[aria-pressed=true] .snow-icon{transform:rotate(30deg)}
+
+/* Clean non-overlapping 3-button utility row on desktop and phones. */
+@media(min-width:701px){
+ :root .intro .theme-settings{
+  position:static;flex-direction:row;align-items:center;justify-content:flex-start;
+  width:auto;gap:8px;padding:0;margin:0 0 14px;
+ }
+ :root .intro .theme-settings .offline-status{order:0;margin:0}
+}
+@media(max-width:700px){
+ :root .intro{position:relative}
+ :root .intro .theme-settings{
+  position:absolute;top:0;right:0;flex-direction:row;align-items:center;
+  width:auto;gap:6px;padding:0;margin:0;
+ }
+ :root .intro .theme-settings .offline-status{order:0;margin:0}
+ :root .intro .theme-settings :is(#snowToggle,#offlineStatus,#themeToggle){
+  width:40px;height:40px;min-height:40px;
+ }
+ :root .intro .theme-settings :is(.snow-icon,.appearance-icon,.offline-icon svg){width:19px;height:19px}
+ :root .intro .eyebrow{display:block;padding-right:138px;min-height:40px;line-height:40px}
+}
+
+/* Remove extra colored glow on primary CTA / active lenses inside cabinet & main UI. */
+:root[data-theme] :is(.lesson,.summary,.calendar,.study-library-entry,.cabinet-entry,.cab-card,.cab-tile,.cab-action,.install-prompt){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+:root .lesson{content-visibility:auto;contain-intrinsic-size:auto 156px}
+
+/* 2-layer GPU-composited Silk Prism flowing background (visibly moves on Opera/Chrome/iOS/Android). */
 :root[data-theme] .ambient{
  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict;
- background:var(--aurora-base)!important;animation:none!important;
- transition:background-color .45s ease;
+ background:var(--bg)!important;animation:none!important;
+ transition:background-color .4s ease;
 }
 :root[data-theme] .ambient::after{content:none!important}
-:root[data-theme] .ambient-wash{
- position:absolute!important;inset:0!important;pointer-events:none;
- background:var(--aurora-wash)!important;
- animation:none!important;will-change:auto;transform:none;
+.ambient-flow{
+ position:absolute;inset:-30%;pointer-events:none;
+ background:var(--silk-flow-bg);
+ will-change:transform;transform:translate3d(0,0,0);
+ animation:silk-flow 16s ease-in-out infinite alternate!important;
 }
-:root[data-theme] .ambient-wash::after{content:none!important}
-.ambient-orb{
- position:absolute;width:min(86vw,820px);height:min(86vw,820px);border-radius:50%;
- pointer-events:none;will-change:transform,opacity;transform:translate3d(0,0,0);
+.ambient-veil{
+ position:absolute;inset:-20%;pointer-events:none;
+ background:var(--silk-veil-bg);
+ will-change:transform,opacity;transform:translate3d(0,0,0);
+ animation:silk-veil 12s ease-in-out -4s infinite alternate!important;
 }
-.ambient-orb.orb-a{top:-24%;left:-18%;background:var(--aurora-orb-a);animation:aurora-drift-a 23s ease-in-out infinite alternate}
-.ambient-orb.orb-b{top:-18%;right:-20%;background:var(--aurora-orb-b);animation:aurora-drift-b 29s ease-in-out -7s infinite alternate}
-.ambient-orb.orb-c{bottom:-28%;right:-12%;background:var(--aurora-orb-c);animation:aurora-drift-c 37s ease-in-out -13s infinite alternate}
-.ambient-orb.orb-d{bottom:-22%;left:-16%;background:var(--aurora-orb-d);animation:aurora-drift-d 43s ease-in-out -5s infinite alternate}
-@keyframes aurora-drift-a{
- 0%{transform:translate3d(-4%,-2%,0) scale(1);opacity:.84}
- 50%{transform:translate3d(14%,10%,0) scale(1.12);opacity:1}
- 100%{transform:translate3d(6%,20%,0) scale(.94);opacity:.82}
+@keyframes silk-flow{
+ 0%{transform:translate3d(-7%,-6%,0) scale(1)}
+ 50%{transform:translate3d(8%,5%,0) scale(1.08)}
+ 100%{transform:translate3d(-3%,9%,0) scale(.97)}
 }
-@keyframes aurora-drift-b{
- 0%{transform:translate3d(4%,0,0) scale(1.04);opacity:.80}
- 50%{transform:translate3d(-16%,12%,0) scale(.92);opacity:1}
- 100%{transform:translate3d(-8%,22%,0) scale(1.14);opacity:.86}
+@keyframes silk-veil{
+ 0%{transform:translate3d(10%,-8%,0) scale(1.02);opacity:.22}
+ 50%{transform:translate3d(-4%,3%,0) scale(.96);opacity:.90}
+ 100%{transform:translate3d(-10%,10%,0) scale(1.05);opacity:.38}
 }
-@keyframes aurora-drift-c{
- 0%{transform:translate3d(0,4%,0) scale(.96);opacity:.82}
- 50%{transform:translate3d(-18%,-10%,0) scale(1.14);opacity:.98}
- 100%{transform:translate3d(-6%,-20%,0) scale(1.02);opacity:.78}
-}
-@keyframes aurora-drift-d{
- 0%{transform:translate3d(-2%,6%,0) scale(1.08);opacity:.78}
- 50%{transform:translate3d(18%,-8%,0) scale(.95);opacity:.96}
- 100%{transform:translate3d(10%,-18%,0) scale(1.12);opacity:.82}
-}
-:root[data-theme] .ambient[data-paused] .ambient-orb{animation-play-state:paused!important}
+:root[data-theme] .ambient[data-paused] :is(.ambient-flow,.ambient-veil){animation-play-state:paused!important}
 
-/* Pure compositor rotation for the live analog clock hands. */
-.summary-clock .clock-hour,.summary-clock .clock-minute,.summary-clock .clock-second{transform-origin:50px 50px}
+:root[data-theme=dark] :is(.cabinet-dialog,.cab-picker,.study-dialog,.install-dialog,.academy-dialog){background:var(--glass-sheet)!important}
+:root[data-theme=light] :is(.cabinet-dialog,.cab-picker,.study-dialog,.install-dialog,.academy-dialog){background:var(--glass-sheet)!important}
+/* Toggleable New Year Frost / Freeze glaze on cards (zero blur, zero runtime animation). */
+:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+ position:relative;
+}
+:root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+ content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+}
+:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+ border-color:rgba(218,238,255,.24)!important;
+ box-shadow:inset 0 1px 0 rgba(244,251,255,.46),inset 0 3px 14px rgba(196,228,255,.11),0 6px 18px rgba(0,0,0,.24)!important;
+}
+:root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+ background:
+  linear-gradient(180deg,rgba(232,246,255,.13) 0%,rgba(214,236,255,.04) 22%,transparent 48%),
+  radial-gradient(65% 55% at 0% 0%,rgba(232,246,255,.18) 0%,transparent 60%),
+  radial-gradient(65% 55% at 100% 0%,rgba(220,240,255,.15) 0%,transparent 58%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68' fill='none' stroke='%23e8f6ff' stroke-opacity='.34' stroke-width='1'%3E%3Cpath d='M0 0L22 22M11 11L11 3M11 11L3 11M22 22L22 14M22 22L14 22M0 16L8 16L13 21M16 0L16 8L21 13M4 0L4 5M0 4L5 4'/%3E%3C/svg%3E") left top / 58px 58px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68' fill='none' stroke='%23e8f6ff' stroke-opacity='.28' stroke-width='1'%3E%3Cpath d='M68 0L46 22M57 11L57 3M57 11L65 11M46 22L46 14M46 22L54 22M68 16L60 16L55 21M52 0L52 8L47 13'/%3E%3C/svg%3E") right top / 58px 58px no-repeat;
+}
+:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card){
+ border-color:rgba(126,170,214,.38)!important;
+ box-shadow:inset 0 1px 0 #fff,inset 0 3px 14px rgba(164,208,248,.28),0 5px 16px rgba(48,86,126,.09)!important;
+}
+:root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{
+ background:
+  linear-gradient(180deg,rgba(218,238,255,.42) 0%,rgba(228,244,255,.12) 26%,transparent 52%),
+  radial-gradient(65% 55% at 0% 0%,rgba(196,226,252,.42) 0%,transparent 60%),
+  radial-gradient(65% 55% at 100% 0%,rgba(186,220,250,.36) 0%,transparent 58%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68' fill='none' stroke='%236c9fd0' stroke-opacity='.34' stroke-width='1.05'%3E%3Cpath d='M0 0L22 22M11 11L11 3M11 11L3 11M22 22L22 14M22 22L14 22M0 16L8 16L13 21M16 0L16 8L21 13M4 0L4 5M0 4L5 4'/%3E%3C/svg%3E") left top / 58px 58px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68' fill='none' stroke='%236c9fd0' stroke-opacity='.28' stroke-width='1.05'%3E%3Cpath d='M68 0L46 22M57 11L57 3M57 11L65 11M46 22L46 14M46 22L54 22M68 16L60 16L55 21M52 0L52 8L47 13'/%3E%3C/svg%3E") right top / 58px 58px no-repeat;
+}
+
+/* Clean logout placement in Cabinet Home & unified iOS 27 notification switches. */
+:root .cab-home-logout{margin-top:14px}
+:root[data-theme] .cab-home-logout .cab-action{
+ width:100%;min-height:46px;border-radius:17px;
+ background:var(--glass-row);border:1px solid var(--glass-panel-line);
+ box-shadow:none;color:var(--muted);font-weight:500;
+}
+:root[data-theme] .cab-home-logout .cab-action:hover{
+ color:var(--text);border-color:var(--glass-line);
+}
+:root[data-theme] .cab-switch-row{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:14px 16px;border:1px solid var(--glass-panel-line);border-radius:18px;
+ background:var(--glass-panel);box-shadow:var(--glass-panel-depth);
+ cursor:pointer;user-select:none;-webkit-user-select:none;
+}
+:root[data-theme] .cab-switch-row>span{min-width:0;flex:1}
+:root[data-theme] .cab-switch-row strong{display:block;font-size:var(--app-text-size,15px);font-weight:600;color:var(--text);line-height:1.35}
+:root[data-theme] .cab-switch-row small{display:block;margin-top:3px;font-size:var(--app-caption-size,12px);color:var(--muted);line-height:1.4}
+:root[data-theme] .cab-switch{
+ position:relative;flex:none;width:52px;height:32px;min-height:32px;padding:0;
+ border-radius:999px;border:1px solid var(--glass-line);
+ background:rgba(120,120,128,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.18);
+ transition:background-color .22s ease,border-color .22s ease;
+ transform:none!important;cursor:pointer;
+}
+:root[data-theme=light] .cab-switch{
+ background:rgba(120,120,128,.18);border-color:rgba(24,22,32,.10);
+ box-shadow:inset 0 1px 2px rgba(24,22,32,.08);
+}
+:root[data-theme] .cab-switch[aria-pressed=true]{
+ background:#30d158;border-color:#30d158;box-shadow:none;
+}
+:root[data-theme=light] .cab-switch[aria-pressed=true]{
+ background:#34c759;border-color:#34c759;box-shadow:none;
+}
+:root[data-theme] .cab-switch::before{
+ content:'';position:absolute;top:2px;left:2px;width:26px;height:26px;
+ border-radius:999px;border:0;background:#fff;
+ box-shadow:0 2px 6px rgba(0,0,0,.22);
+ transition:transform .24s var(--ui-spring),width .16s ease;
+ scale:1;
+}
+:root[data-theme] .cab-switch[aria-pressed=true]::before{
+ background:#fff;transform:translateX(20px);
+}
+:root[data-theme] .cab-switch:is(:active,[data-ui-pressed=true])::before{
+ width:30px;scale:1;
+}
+:root[data-theme] .cab-switch[aria-pressed=true]:is(:active,[data-ui-pressed=true])::before{
+ transform:translateX(16px);
+}
+
+#snowCanvas{
+ position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
+}
+#snowCanvas[hidden]{display:none!important}
 
 @media(prefers-reduced-motion:reduce){
- .ambient-orb{animation:none!important}
+ :is(.ambient-flow,.ambient-veil){animation:none!important}
  :root[data-theme] .ambient{transition:none}
+ :root[data-theme] #snowToggle.snow-toggle .snow-icon{transition:none}
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
- .ambient-orb{display:none!important}
- :root[data-theme] .ambient{background:var(--aurora-base)!important}
+ :is(.ambient-flow,.ambient-veil){display:none!important}
+ :root[data-theme] .ambient{background:var(--bg)!important}
+ :root[data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.study-library-entry,.cabinet-entry,.install-prompt,.cab-card)::before{display:none!important}
 }
