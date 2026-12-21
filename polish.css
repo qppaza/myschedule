@@ -583,6 +583,7 @@ html,body{
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 :root .study-body{contain:layout style;-webkit-overflow-scrolling:touch}
+:root .study-body .lesson{animation:none!important}
 :root :is(.cab-card,.cab-tile,.cab-attendance-person,.study-subject-row,.study-topic-row,.study-questions li,.cab-switch-row){contain:layout style}
 :root [data-sheet-animating]{will-change:transform,opacity}
 :root .lesson{
@@ -834,37 +835,42 @@ html,body{
  border-color:rgba(212,234,252,.22)!important;
  box-shadow:inset 0 1px 0 rgba(236,248,255,.32),0 8px 22px rgba(0,0,0,.32)!important;
 }
+/* Define reusable snowdrift ribbons once so Chromium/WebKit parse each SVG once per page. */
+:root[data-winter=on]{
+ --snow-cap-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E");
+ --snow-cap-light:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E");
+}
 :root[data-theme=dark][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=88") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-dark.png?v=88") right 1px bottom 1px / 104px 66px no-repeat;
+  var(--snow-cap-dark) center top / calc(100% - 26px) 10px no-repeat,
+  url("./ice-tl-dark.png?v=89") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=89") right 1px bottom 1px / 104px 66px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-tile::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=88") left 1px top 7px / 78px 48px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 1px top 7px / 78px 48px no-repeat;
+  var(--snow-cap-dark) center top / calc(100% - 26px) 10px no-repeat,
+  url("./ice-tl-dark.png?v=89") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 1px top 7px / 78px 48px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-stat::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 22px) 9px no-repeat,
-  url("./ice-tl-dark.png?v=88") left 1px top 7px / 52px 34px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 1px top 7px / 52px 34px no-repeat;
+  var(--snow-cap-dark) center top / calc(100% - 22px) 9px no-repeat,
+  url("./ice-tl-dark.png?v=89") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 1px top 7px / 52px 34px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
 :root[data-theme=dark][data-winter=on] .study-questions li::after{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='55%25' stop-color='%23d4e6f8'/%3E%3Cstop offset='100%25' stop-color='%239ec1e3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 8.8C14 5.4 28 3.6 46 3.5C68 3.3 84 4.8 106 4.1C128 3.4 146 2.2 168 3.3C192 4.4 210 4.6 234 3.4C258 2.2 276 3.1 298 4.2C322 5.3 340 3.0 364 3.8C380 4.3 392 6.0 400 8.8L400 9.1C386 7.4 374 7.0 356 7.1C332 7.2 312 7.4 286 7.2C260 7.0 236 7.3 210 7.2C182 7.0 156 7.3 130 7.1C102 6.9 76 7.3 50 7.1C28 7.0 12 7.6 0 9.1Z' fill='url(%23s)'/%3E%3Cpath d='M2 8.6Q200 6.8 398 8.7' stroke='%23050a12' stroke-opacity='.55' stroke-width='1.0' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 26px) 10px no-repeat,
-  url("./ice-tl-dark.png?v=88") left 1px top 7px / 92px 54px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 1px top 7px / 92px 54px no-repeat;
+  var(--snow-cap-dark) center top / calc(100% - 26px) 10px no-repeat,
+  url("./ice-tl-dark.png?v=89") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 1px top 7px / 92px 54px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] .cab-grade-visual::before{
  background:
-  url("./ice-tl-dark.png?v=88") left 0 top 0 / 146px 92px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 0 top 0 / 146px 92px no-repeat,
-  url("./ice-br-dark.png?v=88") right 0 bottom 0 / 104px 66px no-repeat;
+  url("./ice-tl-dark.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-dark.png?v=89") right 0 bottom 0 / 104px 66px no-repeat;
 }
 
 /* Light winter cards & borders — crisp glacial-blue snowdrifts & corner frost clearly visible on light glass. */
@@ -874,35 +880,35 @@ html,body{
 }
 :root[data-theme=light][data-winter=on] :is(#summaryCard,#weekCalendar,.lesson,.empty,.cab-card:not(.cab-diary-subject):not(.cab-grade-record),.cab-error,.cab-audit-entry,.study-topic-row,.study-notice)::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=88") left 1px top 7px / 146px 92px no-repeat,
-  url("./ice-tr-light.png?v=88") right 1px top 7px / 146px 92px no-repeat,
-  url("./ice-br-light.png?v=88") right 1px bottom 1px / 104px 66px no-repeat;
+  var(--snow-cap-light) center top / calc(100% - 24px) 11px no-repeat,
+  url("./ice-tl-light.png?v=89") left 1px top 7px / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=89") right 1px top 7px / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=89") right 1px bottom 1px / 104px 66px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-tile::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=88") left 1px top 7px / 78px 48px no-repeat,
-  url("./ice-tr-light.png?v=88") right 1px top 7px / 78px 48px no-repeat;
+  var(--snow-cap-light) center top / calc(100% - 24px) 11px no-repeat,
+  url("./ice-tl-light.png?v=89") left 1px top 7px / 78px 48px no-repeat,
+  url("./ice-tr-light.png?v=89") right 1px top 7px / 78px 48px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-stat::before{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 20px) 10px no-repeat,
-  url("./ice-tl-light.png?v=88") left 1px top 7px / 52px 34px no-repeat,
-  url("./ice-tr-light.png?v=88") right 1px top 7px / 52px 34px no-repeat;
+  var(--snow-cap-light) center top / calc(100% - 20px) 10px no-repeat,
+  url("./ice-tl-light.png?v=89") left 1px top 7px / 52px 34px no-repeat,
+  url("./ice-tr-light.png?v=89") right 1px top 7px / 52px 34px no-repeat;
 }
 :root[data-theme=light][data-winter=on] :is(.study-subject-row,.cab-diary-subject,.cab-grade-record,.install-prompt,.study-library-entry,.cabinet-entry,.cab-switch-row,.cab-attendance-summary,.cab-attendance-person,.study-drive-link,.study-eumk-link)::before,
 :root[data-theme=light][data-winter=on] .study-questions li::after{
  background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 13' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='52%25' stop-color='%23d4e7fb'/%3E%3Cstop offset='100%25' stop-color='%238cb8e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 9.6C14 5.8 28 3.6 46 3.5C68 3.3 84 5.0 106 4.2C128 3.4 146 2.0 168 3.3C192 4.6 210 4.8 234 3.4C258 2.0 276 3.1 298 4.4C322 5.6 340 2.9 364 3.9C380 4.5 392 6.4 400 9.6L400 10.0C386 8.0 374 7.5 356 7.6C332 7.8 312 8.0 286 7.8C260 7.5 236 7.9 210 7.8C182 7.5 156 7.9 130 7.6C102 7.4 76 7.9 50 7.6C28 7.5 12 8.2 0 10.0Z' fill='url(%23s)' stroke='%235089c4' stroke-opacity='.72' stroke-width='.75'/%3E%3Cpath d='M2 9.8Q200 7.8 398 9.9' stroke='%23285686' stroke-opacity='.46' stroke-width='1.25' fill='none'/%3E%3C/svg%3E") center top / calc(100% - 24px) 11px no-repeat,
-  url("./ice-tl-light.png?v=88") left 1px top 7px / 92px 54px no-repeat,
-  url("./ice-tr-light.png?v=88") right 1px top 7px / 92px 54px no-repeat;
+  var(--snow-cap-light) center top / calc(100% - 24px) 11px no-repeat,
+  url("./ice-tl-light.png?v=89") left 1px top 7px / 92px 54px no-repeat,
+  url("./ice-tr-light.png?v=89") right 1px top 7px / 92px 54px no-repeat;
 }
 :root[data-theme=light][data-winter=on] .cab-grade-visual::before{
  background:
-  url("./ice-tl-light.png?v=88") left 0 top 0 / 146px 92px no-repeat,
-  url("./ice-tr-light.png?v=88") right 0 top 0 / 146px 92px no-repeat,
-  url("./ice-br-light.png?v=88") right 0 bottom 0 / 104px 66px no-repeat;
+  url("./ice-tl-light.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=89") right 0 top 0 / 146px 92px no-repeat,
+  url("./ice-br-light.png?v=89") right 0 bottom 0 / 104px 66px no-repeat;
 }
 
 /* Modal & popover shells carry crisp winter corner ice frames across EVERY window. */
@@ -912,13 +918,13 @@ html,body{
 }
 :root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
  background:
-  url("./ice-tl-dark.png?v=88") left 0 top 0 / 150px 94px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 0 top 0 / 150px 94px no-repeat;
+  url("./ice-tl-dark.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 0 top 0 / 146px 92px no-repeat;
 }
 :root[data-theme=light][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker:not(.cab-calendar-picker))::before{
  background:
-  url("./ice-tl-light.png?v=88") left 0 top 0 / 150px 94px no-repeat,
-  url("./ice-tr-light.png?v=88") right 0 top 0 / 150px 94px no-repeat;
+  url("./ice-tl-light.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=89") right 0 top 0 / 146px 92px no-repeat;
 }
 :root[data-theme=dark][data-winter=on] :is(.cabinet-dialog,.study-dialog,.cab-picker,.install-dialog,.academy-dialog,#groupOverlay #groupDialog,#datePopover.date-popover){
  border-color:rgba(212,234,252,.26)!important;
@@ -928,14 +934,14 @@ html,body{
 }
 :root[data-theme=dark][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
  background:
-  url("./ice-tl-dark.png?v=88") left 0 top 0 / 130px 82px no-repeat,
-  url("./ice-tr-dark.png?v=88") right 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tl-dark.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-dark.png?v=89") right 0 top 0 / 146px 92px no-repeat,
   var(--glass-sheet)!important;
 }
 :root[data-theme=light][data-winter=on] :is(.install-dialog,.academy-dialog,.cab-picker.cab-calendar-picker,#groupOverlay #groupDialog,#datePopover.date-popover){
  background:
-  url("./ice-tl-light.png?v=88") left 0 top 0 / 130px 82px no-repeat,
-  url("./ice-tr-light.png?v=88") right 0 top 0 / 130px 82px no-repeat,
+  url("./ice-tl-light.png?v=89") left 0 top 0 / 146px 92px no-repeat,
+  url("./ice-tr-light.png?v=89") right 0 top 0 / 146px 92px no-repeat,
   var(--glass-sheet)!important;
 }
 

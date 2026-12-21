@@ -225,6 +225,7 @@
     const job = jobs.get(panel);
     if (!job) return;
     clearTimeout(job.timer);
+    if (job.raf) cancelAnimationFrame(job.raf);
     job.animation?.cancel();
     jobs.delete(panel);
   }
@@ -298,15 +299,40 @@
       return;
     }
     const bottomSheet = mobile();
-    const afterOpen = () => window.AmiaSnow?.promote?.();
-    if (panel.hasAttribute('data-cab-steady')) {
-      settleSheet(panel, [{ opacity: .55, transform: bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)' }, { opacity: 1, transform: rest }], 165, easeOut, afterOpen);
-      return;
-    }
-    settleSheet(panel, [
-      { opacity: 0, transform: bottomSheet ? 'translate3d(0,26px,0)' : 'translate3d(0,12px,0)' },
-      { opacity: 1, transform: rest }
-    ], bottomSheet ? 250 : 210, easeOut, afterOpen);
+    const startTransform = panel.hasAttribute('data-cab-steady')
+      ? (bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)')
+      : (bottomSheet ? 'translate3d(0,26px,0)' : 'translate3d(0,12px,0)');
+    const startOpacity = panel.hasAttribute('data-cab-steady') ? 0.55 : 0;
+    const duration = panel.hasAttribute('data-cab-steady') ? 165 : (bottomSheet ? 250 : 210);
+    // Prime the compositor layer at the starting pose so frame 0 layout/PNG decode
+    // never eats the opening animation budget or flashes at opacity: 1.
+    window.AmiaSnow?.setBusy?.(true);
+    panel.setAttribute('data-sheet-animating', '');
+    panel.style.opacity = String(startOpacity);
+    panel.style.transform = startTransform;
+    const job = { raf: 0, animation: null };
+    jobs.set(panel, job);
+    job.raf = requestAnimationFrame(() => {
+      job.raf = 0;
+      if (jobs.get(panel) !== job || !panel.isConnected || panel.hasAttribute('data-sheet-closing')) {
+        if (jobs.get(panel) === job) { clearSheetStyle(panel); jobs.delete(panel); window.AmiaSnow?.setBusy?.(false); }
+        return;
+      }
+      const animation = panel.animate([
+        { opacity: startOpacity, transform: startTransform },
+        { opacity: 1, transform: rest }
+      ], { duration, easing: easeOut, fill: 'both' });
+      job.animation = animation;
+      panel.style.removeProperty('opacity');
+      panel.style.removeProperty('transform');
+      const done = () => {
+        if (jobs.get(panel) !== job) return;
+        clearSheetStyle(panel); jobs.delete(panel); animation.cancel();
+        window.AmiaSnow?.setBusy?.(false);
+        window.AmiaSnow?.promote?.();
+      };
+      animation.finished?.then(done, done);
+    });
   }
   function closeSheet(panel, finalize) {
     if (!panel || panel.hasAttribute('data-sheet-closing')) return;

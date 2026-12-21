@@ -406,7 +406,7 @@
       const motion=quiet?null:(navMotion!==null?navMotion:(reuseSegmentData?0:null));
       navMotion=null;
       replaceCabinetBody(main.body,html,retained);main.renderedHtml=html;main.body.dataset.cabinetPage=page;
-      if(motion!==null){
+      if(motion!==null&&!main.dialog.hasAttribute('data-sheet-animating')){
         if(retained){
           const target=retained.nextElementSibling||main.body;
           window.GlassUI?.animateView?.(target,motion);

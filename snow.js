@@ -23,6 +23,20 @@
   const ctx = canvas.getContext('2d', { alpha: true });
 
   let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0, garlandSeq = 0, busyCount = 0, busyTimer = 0, needsPromote = true;
+  const decodedIce = [];
+  function preloadIceAssets(version = '89') {
+    const theme = themeIsLight() ? 'light' : 'dark';
+    for (const corner of ['tl', 'tr', 'br']) {
+      const url = `./ice-${corner}-${theme}.png?v=${version}`;
+      if (decodedIce.some(img => img.dataset?.src === url)) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.dataset.src = url;
+      img.src = url;
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+      decodedIce.push(img);
+    }
+  }
 
   function buildGarlandSvg(cls, w, h, arches, sag, bulbsPerArch = 5) {
     const id = 'wg' + (++garlandSeq);
@@ -106,10 +120,10 @@
 
   function schedulePromote(force = false) {
     if (force) needsPromote = true;
-    if (!supportsPopover || !enabled || promoteRaf) return;
+    if (!supportsPopover || !enabled || busyCount > 0 || promoteRaf) return;
     promoteRaf = requestAnimationFrame(() => {
       promoteRaf = 0;
-      promoteTopLayer(false);
+      if (busyCount === 0) promoteTopLayer(false);
     });
   }
 
@@ -289,9 +303,12 @@
       busyTimer = setTimeout(() => { busyCount = 0; syncPlayback(); }, 650);
     } else {
       busyCount = Math.max(0, busyCount - 1);
-      if (busyCount === 0 && enabled && !document.hidden && !frame) {
-        lastTime = 0;
-        frame = requestAnimationFrame(tick);
+      if (busyCount === 0 && enabled && !document.hidden) {
+        if (needsPromote) promoteTopLayer(false);
+        if (!frame) {
+          lastTime = 0;
+          frame = requestAnimationFrame(tick);
+        }
       }
     }
   }
@@ -405,8 +422,11 @@
       window.AmiaHaptics?.pulse?.();
       setEnabled(!enabled, false);
     });
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => preloadIceAssets(), { timeout: 600 });
+    else setTimeout(() => preloadIceAssets(), 180);
     document.addEventListener('schedule-theme-change', () => {
       if (ctx) rebuildSprites();
+      if (enabled) preloadIceAssets();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { stopLoop(); promoteTopLayer(); }

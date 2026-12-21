@@ -295,7 +295,7 @@
     }
     if (window.GlassUI?.panelOpened) window.GlassUI.panelOpened(dialog, { close });
     if (window.GlassUI?.openSheet) window.GlassUI.openSheet(dialog);
-    byId('studyClose').focus();
+    byId('studyClose').focus({ preventScroll: true });
   }
   function restore() {
     closeSubjectPicker();
