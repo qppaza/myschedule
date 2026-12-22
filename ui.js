@@ -95,7 +95,11 @@
   const panelStack = [], closedPanelTokens = new Set();
   let historySerial = 0, pendingHistoryCleanup = false, historyCleanupTimer = 0;
   let toastElement, toastTimer = 0, toastAnimation, toastDrag = null, toastEpoch = 0;
-  const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+  const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+  const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/><path d="m12.2 14.6 1.7 1.7 3.2-3.4"/></svg>';
+  const infoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11.5v4.5M12 8h.01"/></svg>';
+  const errorIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.8M12 16h.01"/></svg>';
+  const toastIcons = { success: checkIcon, copy: copyIcon, info: infoIcon, error: errorIcon };
   const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
 
   function cleanHistoryState(state) {
@@ -226,26 +230,28 @@
     if (!job) return;
     clearTimeout(job.timer);
     if (job.raf) cancelAnimationFrame(job.raf);
+    if (job.raf2) cancelAnimationFrame(job.raf2);
+    if (job.onEnd) panel.removeEventListener('transitionend', job.onEnd);
     job.animation?.cancel();
     jobs.delete(panel);
   }
   function syncModalOpenState() {
     const group = byId('groupOverlay');
     const open = Boolean(document.querySelector('dialog[open]') || (group && !group.hidden));
-    if (open) document.documentElement.dataset.modalOpen = 'true';
-    else delete document.documentElement.dataset.modalOpen;
+    document.querySelector('.ambient')?.classList.toggle('is-modal-paused', open);
   }
-  function clearSheetStyle(panel) {
+  function clearSheetStyle(panel, keepState = false) {
     panel.style.removeProperty('transform');
     panel.style.removeProperty('opacity');
     panel.style.removeProperty('transition');
     panel.removeAttribute('data-sheet-dragging');
     panel.removeAttribute('data-sheet-animating');
     panel.removeAttribute('data-sheet-closing');
+    if (!keepState) panel.removeAttribute('data-sheet-state');
   }
   const rest = 'translate3d(0,0,0)';
   const easeOut = 'cubic-bezier(.22,1,.36,1)';
-  const easeIn = 'cubic-bezier(.4,0,.7,1)';
+  const easeIn = 'cubic-bezier(.4,0,.6,1)';
   function settleSheet(panel, frames, duration, easing = easeOut, onDone = null) {
     panel.setAttribute('data-sheet-animating', '');
     window.AmiaSnow?.setBusy?.(true);
@@ -254,7 +260,7 @@
     jobs.set(panel, job);
     const done = () => {
       if (jobs.get(panel) !== job) return;
-      clearSheetStyle(panel); jobs.delete(panel); animation.cancel();
+      clearSheetStyle(panel, true); jobs.delete(panel); animation.cancel();
       window.AmiaSnow?.setBusy?.(false);
       onDone?.();
     };
@@ -285,8 +291,8 @@
     const animation = popover.animate([
       { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
       { opacity: 0, transform: 'translate3d(0,-5px,0) scale(.975)' }
-    ], { duration: 140, easing: easeIn, fill: 'both' });
-    job = { animation, timer: setTimeout(finish, 180) };
+    ], { duration: 145, easing: easeIn, fill: 'both' });
+    job = { animation, timer: setTimeout(finish, 185) };
     jobs.set(popover, job);
     animation.finished?.then(finish, finish);
   }
@@ -294,78 +300,97 @@
     if (!panel) return;
     cancelJob(panel); clearSheetStyle(panel);
     syncModalOpenState();
-    if (reduced() || typeof panel.animate !== 'function') {
+    if (reduced()) {
+      panel.dataset.sheetState = 'open';
       window.AmiaSnow?.promote?.();
       return;
     }
-    const bottomSheet = mobile();
-    const startTransform = panel.hasAttribute('data-cab-steady')
-      ? (bottomSheet ? 'translate3d(0,12px,0)' : 'translate3d(0,6px,0)')
-      : (bottomSheet ? 'translate3d(0,26px,0)' : 'translate3d(0,12px,0)');
-    const startOpacity = panel.hasAttribute('data-cab-steady') ? 0.55 : 0;
-    const duration = panel.hasAttribute('data-cab-steady') ? 165 : (bottomSheet ? 250 : 210);
-    // Prime the compositor layer at the starting pose so frame 0 layout/PNG decode
-    // never eats the opening animation budget or flashes at opacity: 1.
+    // Commit hidden starting pose & full dialog layout/paint on frame 1 while invisible,
+    // then glide both dialog and ::backdrop smoothly on the GPU compositor from frame 2.
     window.AmiaSnow?.setBusy?.(true);
     panel.setAttribute('data-sheet-animating', '');
-    panel.style.opacity = String(startOpacity);
-    panel.style.transform = startTransform;
-    const job = { raf: 0, animation: null };
+    panel.dataset.sheetState = 'entering';
+    const duration = panel.hasAttribute('data-cab-steady') ? 190 : (mobile() ? 290 : 240);
+    const job = { raf: 0, raf2: 0, timer: 0, onEnd: null };
     jobs.set(panel, job);
+    const done = () => {
+      if (jobs.get(panel) !== job) return;
+      clearTimeout(job.timer);
+      if (job.onEnd) panel.removeEventListener('transitionend', job.onEnd);
+      panel.removeAttribute('data-sheet-animating');
+      jobs.delete(panel);
+      window.AmiaSnow?.setBusy?.(false);
+    };
     job.raf = requestAnimationFrame(() => {
       job.raf = 0;
       if (jobs.get(panel) !== job || !panel.isConnected || panel.hasAttribute('data-sheet-closing')) {
         if (jobs.get(panel) === job) { clearSheetStyle(panel); jobs.delete(panel); window.AmiaSnow?.setBusy?.(false); }
         return;
       }
-      const animation = panel.animate([
-        { opacity: startOpacity, transform: startTransform },
-        { opacity: 1, transform: rest }
-      ], { duration, easing: easeOut, fill: 'both' });
-      job.animation = animation;
-      panel.style.removeProperty('opacity');
-      panel.style.removeProperty('transform');
-      const done = () => {
-        if (jobs.get(panel) !== job) return;
-        clearSheetStyle(panel); jobs.delete(panel); animation.cancel();
-        window.AmiaSnow?.setBusy?.(false);
-        window.AmiaSnow?.promote?.();
-      };
-      animation.finished?.then(done, done);
+      // Force one clean initial style flush before opening transition begins.
+      void panel.offsetHeight;
+      job.raf2 = requestAnimationFrame(() => {
+        job.raf2 = 0;
+        if (jobs.get(panel) !== job || !panel.isConnected || panel.hasAttribute('data-sheet-closing')) {
+          if (jobs.get(panel) === job) { clearSheetStyle(panel); jobs.delete(panel); window.AmiaSnow?.setBusy?.(false); }
+          return;
+        }
+        job.onEnd = event => {
+          if (event.target === panel && (event.propertyName === 'transform' || event.propertyName === 'opacity')) done();
+        };
+        panel.addEventListener('transitionend', job.onEnd);
+        panel.dataset.sheetState = 'open';
+        job.timer = setTimeout(done, duration + 90);
+      });
     });
   }
   function closeSheet(panel, finalize) {
     if (!panel || panel.hasAttribute('data-sheet-closing')) return;
-    if (reduced() || typeof panel.animate !== 'function') {
+    if (reduced()) {
       cancelJob(panel); clearSheetStyle(panel); finalize(); syncModalOpenState(); return;
     }
-    const pose = getComputedStyle(panel);
-    const from = pose.transform === 'none' ? rest : pose.transform;
-    const opacity = pose.opacity;
+    const draggedTransform = panel.style.transform || '';
     const bottomSheet = mobile();
-    const distance = bottomSheet ? Math.min(Math.max(window.innerHeight - panel.getBoundingClientRect().top + 16, 180), window.innerHeight) : 10;
     cancelJob(panel);
     panel.setAttribute('data-sheet-closing', '');
     panel.setAttribute('data-sheet-animating', '');
     window.AmiaSnow?.setBusy?.(true);
-    const duration = panel.hasAttribute('data-cab-steady') ? 125 : bottomSheet ? 200 : 150;
+    const duration = panel.hasAttribute('data-cab-steady') ? 155 : (bottomSheet ? 210 : 175);
     let done = false, job;
     const finish = () => {
-      if (done || jobs.get(panel) !== job) return; done = true;
+      if (done || jobs.get(panel) !== job) return;
+      done = true;
       clearTimeout(job?.timer);
+      if (job?.onEnd) panel.removeEventListener('transitionend', job.onEnd);
       jobs.delete(panel); clearSheetStyle(panel);
       finalize();
       syncModalOpenState();
       window.AmiaSnow?.setBusy?.(false);
       job?.animation?.cancel();
     };
-    const animation = panel.animate([
-      { opacity, transform: from },
-      { opacity: 0, transform: `translate3d(0,${distance}px,0)` }
-    ], { duration, easing: easeIn, fill: 'both' });
-    job = { animation, timer: setTimeout(finish, duration + 60) };
+    if (draggedTransform && typeof panel.animate === 'function') {
+      // Closing right from a user drag gesture: continue smoothly from the current dragged Y offset.
+      panel.dataset.sheetState = 'closing';
+      const distance = bottomSheet ? Math.min(Math.max(window.innerHeight - panel.getBoundingClientRect().top + 24, 180), window.innerHeight) : 14;
+      const animation = panel.animate([
+        { opacity: 1, transform: draggedTransform },
+        { opacity: 0, transform: `translate3d(0,${distance}px,0)` }
+      ], { duration, easing: easeIn, fill: 'both' });
+      panel.style.removeProperty('transform');
+      job = { animation, timer: setTimeout(finish, duration + 70) };
+      jobs.set(panel, job);
+      animation.finished?.then(finish, finish);
+      return;
+    }
+    panel.style.removeProperty('transform');
+    panel.style.removeProperty('opacity');
+    const onEnd = event => {
+      if (event.target === panel && (event.propertyName === 'transform' || event.propertyName === 'opacity')) finish();
+    };
+    job = { onEnd, timer: setTimeout(finish, duration + 70) };
     jobs.set(panel, job);
-    animation.finished?.then(finish, finish);
+    panel.addEventListener('transitionend', onEnd);
+    panel.dataset.sheetState = 'closing';
   }
   function springBack(panel) {
     panel.removeAttribute('data-sheet-dragging');
@@ -573,7 +598,15 @@
     window.addEventListener('blur', () => { if (toastDrag) finish({ pointerId: toastDrag.id }, true); });
     toastElement = element; return element;
   }
-  function toast(text, { duration = 1400 } = {}) {
+  function inferToastTone(text, explicitTone) {
+    if (explicitTone && toastIcons[explicitTone]) return explicitTone;
+    const lower = String(text || '').toLowerCase();
+    if (/скопир/.test(lower)) return 'copy';
+    if (/не удалось|нет интернета|нет подключения|ошибк|уже изменили|доступны старосте|нет занятий|не найден/.test(lower)) return 'error';
+    if (/обновляем|выключ|отмен|выйти|пауза/.test(lower)) return 'info';
+    return 'success';
+  }
+  function toast(text, { duration = 2000, tone } = {}) {
     if (!text) return;
     const element = ensureToast(); ++toastEpoch;
     clearTimeout(toastTimer); toastAnimation?.cancel(); toastAnimation = null; toastDrag = null;
@@ -581,16 +614,19 @@
     const modals = [...document.querySelectorAll('dialog[open]')];
     const group = byId('groupOverlay');
     const host = modals.at(-1) || (group && !group.hidden ? byId('groupDialog') : document.body);
+    const resolvedTone = inferToastTone(text, tone);
+    element.dataset.tone = resolvedTone;
+    element.querySelector('.glass-toast-mark').innerHTML = toastIcons[resolvedTone] || checkIcon;
     host.append(element); element.querySelector('.glass-toast-text').textContent = text;
     element.hidden = false; element.style.removeProperty('transform'); element.style.removeProperty('opacity');
     if (!reduced() && typeof element.animate === 'function') {
       toastAnimation = element.animate([
-        { opacity: 0, transform: 'translate(-50%,6px) scale(.98)' },
-        { opacity: 1, transform: 'translate(-50%,0) scale(1)' }
-      ], { duration: 180, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        { opacity: 0, transform: 'translate3d(-50%,14px,0) scale(.94)' },
+        { opacity: 1, transform: 'translate3d(-50%,0,0) scale(1)' }
+      ], { duration: 240, easing: 'cubic-bezier(.22,1.12,.36,1)' });
       toastAnimation.finished?.catch(() => {});
     }
-    toastTimer = setTimeout(() => hideToast(), Math.max(500, Math.min(1800, duration)));
+    toastTimer = setTimeout(() => hideToast(), Math.max(900, Math.min(3400, duration)));
   }
 
   // All ordinary controls use one press/release response; rails keep stable geometry.
@@ -712,7 +748,7 @@
 
   function setupHapticToggle() {
     syncHapticUI();
-    byId('hapticToggle')?.addEventListener('click', () => setHapticsEnabled(!hapticsEnabled, false));
+    byId('hapticToggle')?.addEventListener('click', () => setHapticsEnabled(!hapticsEnabled, true));
   }
   function initialize() { setupHapticToggle(); setupGroupSheet(); setupAcademyLink(); }
   window.GlassUI = { toast, hideToast, openSheet, closeSheet, animateView, closePopover, mountSheet, mountSegmented, actionTarget, panelOpened, panelClosed, navigationStep, navigationStepClosed };

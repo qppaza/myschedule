@@ -24,7 +24,7 @@
 
   let width = 0, height = 0, dpr = 1, flakes = [], sprites = [], frame = 0, lastTime = 0, elapsed = 0, resizeTimer = 0, promoteRaf = 0, garlandSeq = 0, busyCount = 0, busyTimer = 0, needsPromote = true;
   const decodedIce = [];
-  function preloadIceAssets(version = '89') {
+  function preloadIceAssets(version = '90') {
     const theme = themeIsLight() ? 'light' : 'dark';
     for (const corner of ['tl', 'tr', 'br']) {
       const url = `./ice-${corner}-${theme}.png?v=${version}`;
@@ -300,11 +300,11 @@
     if (active) {
       busyCount++;
       stopLoop();
-      busyTimer = setTimeout(() => { busyCount = 0; syncPlayback(); }, 650);
+      busyTimer = setTimeout(() => { busyCount = 0; syncPlayback(); }, 550);
     } else {
       busyCount = Math.max(0, busyCount - 1);
       if (busyCount === 0 && enabled && !document.hidden) {
-        if (needsPromote) promoteTopLayer(false);
+        if (needsPromote) schedulePromote(false);
         if (!frame) {
           lastTime = 0;
           frame = requestAnimationFrame(tick);
@@ -420,7 +420,7 @@
     const button = document.getElementById('snowToggle');
     button?.addEventListener('click', () => {
       window.AmiaHaptics?.pulse?.();
-      setEnabled(!enabled, false);
+      setEnabled(!enabled, true);
     });
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => preloadIceAssets(), { timeout: 600 });
     else setTimeout(() => preloadIceAssets(), 180);

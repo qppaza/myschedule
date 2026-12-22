@@ -323,12 +323,12 @@
     if (window.GlassUI?.closeSheet) window.GlassUI.closeSheet(dialog, finalizeClose);
     else finalizeClose();
   }
-  function announce(text, { quiet = false, duration = 1400 } = {}) {
+  function announce(text, { quiet = false, duration = 1900, tone } = {}) {
     const status = byId('studyStatus'), toast = window.GlassUI?.toast;
     const useToast = !!toast && !quiet;
     status.classList.toggle('sr-only', quiet || !!toast);
     status.textContent = useToast ? '' : text;
-    if (useToast && text) window.GlassUI.toast(text, { duration });
+    if (useToast && text) window.GlassUI.toast(text, { duration, tone });
   }
   function showLibrary(subjectId = '', keepQuery = false) {
     materialRail = null;
@@ -531,11 +531,10 @@
     if (!text) return;
     announce('');
     const success = await writeClipboard(text, button);
-    if (!success) { announce('Не удалось скопировать', { duration: 2200 }); return; }
-    const message = mode === 'ai' ? 'Запрос скопирован' : 'Вопросы скопированы';
+    if (!success) { announce('Не удалось скопировать', { duration: 2400, tone: 'error' }); return; }
+    const message = mode === 'ai' ? 'Запрос для ИИ скопирован' : 'Вопросы скопированы';
     flashCopied(button, message);
-    const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent || '');
-    announce(message, { quiet: android });
+    announce(message, { duration: 2000, tone: 'copy' });
   }
   function flashCopied(button, message) {
     if (!button.isConnected) return;
@@ -566,10 +565,10 @@
     if (typeof question !== 'string') return;
     announce('', { quiet: true });
     const success = await writeClipboard(question, button);
-    if (!success) { announce('Не удалось скопировать', { duration: 2200 }); return; }
+    if (!success) { announce('Не удалось скопировать', { duration: 2400, tone: 'error' }); return; }
     const number = questionIndex + 1;
-    announce(`Вопрос ${number} скопирован`, { quiet: true });
-    flashCopied(button, `Вопрос ${number} скопирован`);
+    announce(`Вопрос №${number} скопирован`, { duration: 1850, tone: 'copy' });
+    flashCopied(button, `Вопрос №${number} скопирован`);
   }
   function initialize() {
     dialog = document.createElement('dialog');
